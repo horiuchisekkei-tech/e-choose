@@ -137,10 +137,8 @@ table.amp td.l,table.amp th.l{text-align:left}
   <section id="pg-ampacity" hidden>
     <div class="card">
       <h2>電線サイズと許容電流</h2>
-      <p class="sub">銅平設計.xlsx の表をそのまま表示しています。</p>
       <div class="note warn"><b>前提条件はマスタに記載がありません。</b>周囲温度・布設方法・電線本数などの条件は表に書かれていないため、この一覧だけで電線を決めないでください。</div>
       <div class="amp-grid" id="ampTables" style="margin-top:16px"></div>
-      <p class="src" id="ampSrc"></p>
     </div>
   </section>
 </main>
@@ -259,7 +257,7 @@ function breakerLabel(b){var x=BREAKERS.filter(function(k){return k[0]===b;})[0]
 function cableLabel(){return S.cable==='STD'?'標準（IV、60sq以上はMLFC）':S.cable;}
 
 function renderInputs(){
-  var h='<h2>条件</h2><p class="sub">電圧・始動方式・容量を選ぶと、アプリと同じ規則でマスタから部品を引きます。</p>';
+  var h='<h2>条件</h2>';
   h+=fld('電圧',chips('voltage',allVoltages().map(function(v){return[v,v];}),S.voltage),{req:1,badge:stdBadge('voltage')});
   h+=fld('始動方式',chips('circuit',CIRCUITS.map(function(c){return[c.code,c.label];}),S.circuit),{req:1});
   var kl=S.circuit?kws(S.voltage,S.maker,S.circuit):[];
@@ -269,9 +267,9 @@ function renderInputs(){
   h+=fld('メーカー',chips('maker',allMakers().map(function(m){return[m,m];}),S.maker),{req:1,badge:stdBadge('maker'),hint:'表のメーカー欄は回路の選定系列です。付属機器のメーカーを保証するものではありません。'});
   h+=fld('遮断器タイプ',chips('breaker',BREAKERS,S.breaker),{req:1,badge:stdBadge('breaker'),hint:S.circuit==='INV'?'インバータの表には MCB-S と ELB-S の列だけがあります。':''});
   h+=fld('電線種',chips('cable',[['STD','標準（IV／60sq以上MLFC）'],['IV','IV'],['MLFC','MLFC'],['E','E']],S.cable),{req:1,badge:stdBadge('cable'),
-    hint:'標準はアプリの「標準設定で補う」と同じで、選んだ行のIVサイズ'+(S.circuit==='YD'?'（主回路・スター側・フィーダー側の最大）':'')+'が60sq以上ならMLFCに切り替えます。IVを直接選ぶと切り替えません。'+(S.circuit==='YD'?' スターデルタでEを選ぶと、スター側・フィーダー側はIVの列を使います（アプリと同じ）。':'')});
+    hint:'標準は、選んだ行のIVサイズ'+(S.circuit==='YD'?'（主回路・スター側・フィーダー側の最大）':'')+'が60sq以上ならMLFCに切り替えます。IVを直接選ぶと切り替えません。'+(S.circuit==='YD'?' スターデルタでEを選ぶと、スター側・フィーダー側はIVを使います。':'')});
   if(S.circuit==='INV')h+=fld('INV用DCR',chips('dcr',[['なし','なし'],['あり','あり']],S.dcr),{req:1,hint:'表には同じ容量の行がDCRなし・ありの2行ずつあり、遮断器やMCが違うことがあります。'});
-  h+=fld('制御電圧（コイル）',chips('control',[['','指定なし'],['AC100V','AC100V'],['AC200V','AC200V']],S.control),{hint:'選定には使いません。AC200Vのとき、部品表・作図と同じく接触器の型式の「AC100V」を「AC200V」に置き換えて表示します。'});
+  h+=fld('制御電圧（コイル）',chips('control',[['','指定なし'],['AC100V','AC100V'],['AC200V','AC200V']],S.control),{hint:'選定には使いません。AC200Vのとき、接触器の型式の「AC100V」を「AC200V」に置き換えて表示します。'});
   document.getElementById('inputs').innerHTML=h;
 }
 
@@ -298,13 +296,13 @@ function renderResult(){
   if(!r.found){
     var msg=r.kwInList?'この条件の行がマスタにありません。':esc(circuitLabel(c))+'の表に '+esc(S.kw)+' kW の行はありません（表の範囲: '+(r.kwList.length?esc(r.kwList[0])+'〜'+esc(r.kwList[r.kwList.length-1])+' kW':'登録なし')+'）。';
     LINES.push('結果: '+msg.replace(/<[^>]+>/g,''));
-    el.innerHTML=h+'<div class="note err"><b>表にない組み合わせです。</b>'+msg+'<br>アプリで取り込むと「'+esc(MSG_NOROW)+'」になります。</div>';return;}
+    el.innerHTML=h+'<div class="note err"><b>表にない組み合わせです。</b>'+msg+'<br>「'+esc(MSG_NOROW)+'」</div>';return;}
   var w=r.row,inv=c==='INV',yd=c==='YD',dcr=S.dcr==='あり';
-  if(r.err)h+='<div class="note err"><b>アプリで選定すると止まる条件です。</b>「'+esc(r.err)+'」 未登録の欄を確認してください。</div>';
-  else h+='<div class="note ok">アプリの選定（入力票取込）と同じ条件で、すべての主回路部品が選べます。</div>';
+  if(r.err)h+='<div class="note err"><b>選定できない条件です。</b>「'+esc(r.err)+'」 未登録の欄を確認してください。</div>';
+  else h+='<div class="note ok">すべての主回路部品が選べます。</div>';
   if(r.stdSwitch!=null)h+='<div class="note info">標準設定: 選んだ行のIVサイズが '+esc(r.stdSwitch)+'sq（60sq以上）のため、電線種をMLFCにしました。</div>';
   var cw=coilWarnings(S,w);
-  if(cw.length&&S.control==='AC200V')h+='<div class="note info">制御電圧 AC200V: '+esc(cw.join('・'))+'の型式はマスタではAC100V表記です。部品表・作図と同じくAC200Vに置き換えて表示しています。</div>';
+  if(cw.length&&S.control==='AC200V')h+='<div class="note info">制御電圧 AC200V: '+esc(cw.join('・'))+'の型式はマスタではAC100V表記です。AC200Vに置き換えて表示しています。</div>';
   else if(cw.length)h+='<div class="note warn">'+esc(cw.join('・'))+'の型式のコイル電圧が制御電圧 '+esc(S.control)+' と違います。</div>';
   var brkTag=S.breaker.indexOf('elb')===0?'ELB':'MCB';
   var brkLabel=(S.breaker.indexOf('elb')===0?'漏電遮断器':'配線用遮断器')+'（'+breakerLabel(S.breaker)+'）';
@@ -318,21 +316,20 @@ function renderResult(){
   var ctLabel=r.cableType;
   t+=itemRow('電線サイズ（'+ctLabel+(yd?'・主回路':'')+'）','sq',r.cable);
   if(yd){var sc=r.cableType==='MLFC'?'MLFC':'IV';t+=itemRow('電線サイズ（'+sc+'・スター側）','sq',r.star);t+=itemRow('電線サイズ（'+sc+'・フィーダー側）','sq',r.feeder);}
-  t+=itemRow('端子台','TB',w.Terminal,{note:'部品表では端子台シリーズの極数に展開されます。'});
+  t+=itemRow('端子台','TB',w.Terminal,{});
   t+=itemRow('電流値（マスタ）','A',w.Current);
   t+='</table></div>';
   if(inv){
     if(dcr){t+='<div class="grp"><h3>DCリアクトル（DCRあり）</h3><table class="parts">';LINES.push('-- DCR');
       t+=itemRow('DCリアクトル','DCR',w.Dcr)+itemRow('DCR主回路電線','sq',w.DcrWire)+itemRow('DCR接地線','sq',w.DcrE)+'</table></div>';}
-    t+='<div class="grp"><h3>INVオプション（入力票で「あり」にしたとき）</h3><table class="parts">';LINES.push('-- INVオプション');
+    t+='<div class="grp"><h3>INVオプション</h3><table class="parts">';LINES.push('-- INVオプション');
     t+=itemRow('電磁接触器','MC',coil(w.Mc,S.control),{orig:w.Mc})+itemRow('速度設定器','VR',w.Vr)+itemRow('周波数計','FM',w.Fm);
-    t+='</table><p class="hint">パラメータユニット（PU）はインバータの表に列がありません。入力票で型式を指定します。インバータの表には CT・電流計の列もありません。</p></div>';
+    t+='</table><p class="hint">パラメータユニット（PU）と CT・電流計は、ここには表示しません。</p></div>';
   }else{
     t+='<div class="grp"><h3>電流計を付けるとき</h3><table class="parts">';LINES.push('-- 電流計を付けるとき');
     t+=itemRow('変流器','CT',w.Ct)+itemRow('電流計','AM',w.Am)+'</table></div>';
   }
-  if(r.optMissing.length&&!r.err)t+='<div class="note warn">INVオプションを使う場合、'+esc(r.optMissing.join('・'))+'の型式がマスタ未登録です（アプリでは本体・遮断器だけ選定して注意を出します）。</div>';
-  LINES.push('マスタ: '+metaLine());
+  if(r.optMissing.length&&!r.err)t+='<div class="note warn">INVオプションを使う場合、'+esc(r.optMissing.join('・'))+'の型式がマスタ未登録です。</div>';
   el.innerHTML=h+t;
 }
 function metaLine(){var m=DATA.meta||{},d=m.design||{};return (d.name||'')+' '+(d.modified||'')+(m.masterVersion?' 版'+m.masterVersion:'')+' sha256 '+(d.sha256||'').slice(0,12)+'…';}
@@ -342,14 +339,14 @@ function renderAmpacity(){
   function tbl(title,head,rows,src){
     var t='<div><div class="lab">'+esc(title)+'</div><table class="amp"><thead><tr>'+head.map(function(x,i){return '<th'+(i===head.length-1&&head.length===3?' class="l"':'')+'>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>';
     rows.forEach(function(r){t+='<tr>'+r.map(function(x,i){return '<td'+(i===r.length-1&&r.length===3?' class="l"':'')+'>'+esc(x)+'</td>';}).join('')+'</tr>';});
-    return t+'</tbody></table><p class="src">'+esc(src)+'</p></div>';}
+    return t+'</tbody></table></div>';}
   var ch=a.cableHead||[];
   ['IV','MLFC'].forEach(function(k){var rows=(a.cable||{})[k]||[];
     out+=tbl(k,[ch[1]||'サイズ',ch[3]||'許容電流',ch[2]||'NAME'],rows.map(function(r){return[r[0],r[2],r[1]];}),'db_cable（電線種類='+k+'）');});
   out+=tbl('3芯ケーブル',a.cvHead||['ケーブルサイズ','許容電流(3芯)'],a.cv||[],'db_cv');
   document.getElementById('ampTables').innerHTML=out;
   var b=(DATA.meta||{}).busbar||{};
-  document.getElementById('ampSrc').textContent='出典: '+(b.name||'')+'（'+(b.modified||'')+'）。単位は表の見出し・NAME欄の表記のとおりです（db_cv には単位の記載がありません）。アプリの母線計算は db_cv と同じ値を BusbarMasterCatalog.CableCapacityTable に持っています。db_cable はアプリのコードからは参照されていません。';
+  var ampSrcEl=document.getElementById('ampSrc');if(ampSrcEl)ampSrcEl.textContent='出典: '+(b.name||'')+'（'+(b.modified||'')+'）。単位は表の見出し・NAME欄の表記のとおりです（db_cv には単位の記載がありません）。アプリの母線計算は db_cv と同じ値を BusbarMasterCatalog.CableCapacityTable に持っています。db_cable はアプリのコードからは参照されていません。';
 }
 function renderMeta(){var m=DATA.meta||{},d=m.design||{},b=m.busbar||{};
   var metaEl=document.getElementById('meta');if(metaEl)metaEl.innerHTML='マスタ: '+esc(d.path||'')+'（'+esc(d.modified||'')+(m.masterVersion?'、版 '+esc(m.masterVersion):'')+'、sha256 '+esc(d.sha256||'')+'）<br>許容電流: '+esc(b.path||'')+'（'+esc(b.modified||'')+'、sha256 '+esc(b.sha256||'')+'）<br>データ作成: '+esc(m.generated||'')+'（build_data.py）';}
