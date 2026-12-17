@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="controlcad-input-wizard" content="1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>入力ウィザード（試作） - ControlCAD</title>
+<script>(function(){var t=null;try{t=localStorage.getItem('controlcad-input-wizard-theme');}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();</script>
+<style>
+:root{
+  color-scheme:light;
+  --surface:#fff;--surface2:#f8f9fc;--surface3:#fbfcfe;--head-grad:linear-gradient(180deg,#fcfcfe,#f8f9fc);--hov:#fafbfd;--side-a:#fbfbfd;--side-b:#f4f5f8;
+  --ph:#a3abbb;--ph2:#8a93a6;--ph3:#6a7387;--line3:#b4bccd;--req-bg:#fff2f2;--hl:#fffbf0;--hl-unc:#f4f7fc;--hl-err:#fff6f6;
+  --info-line:#d3dcec;--info-ink:#33445f;--info-dot:#8a9bb8;--on-info:#fff;--warn-ink:#7a4306;--warn-dot:#e8a33d;--on-warn:#fff;--ok-line:#bfe5d6;--ok-ink:#0d5c44;--on-ok:#fff;--on-err:#fff;--unc-line:#c5d0e4;
+  --bg-0:rgba(244,245,248,0);--glass:rgba(244,245,248,.92);--hover-tint:rgba(22,29,43,.05);--toast-bg:#1d2536;--std-bg:#f3f5ff;
+  --bg:#f4f5f8;--surface:#fff;--ink:#161d2b;--ink2:#465065;--mute:#7b8497;--line:#e4e7ee;--line2:#d3d8e2;
+  --accent:#4357e6;--accent-d:#3446c9;--accent-soft:#eef0ff;--accent-line:#c9d0fb;
+  --ok:#11795a;--ok-bg:#e8f6f0;--warn:#a65a05;--warn-bg:#fff6e5;--warn-line:#f3d9a4;--err:#c02a32;--err-bg:#fff0f0;--err-line:#f3c1c3;
+  --info:#475a7a;--info-bg:#edf1f8;
+  --r:14px;--r-s:10px;
+  --sh1:0 1px 2px var(--hover-tint);--sh2:0 1px 2px rgba(22,29,43,.04),0 12px 32px -16px rgba(22,29,43,.18);
+  --font:"Yu Gothic UI","Meiryo UI","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","BIZ UDPGothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.app{display:grid;grid-template-columns:288px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:28px 20px 20px;display:flex;flex-direction:column;gap:22px;border-right:1px solid var(--line);background:linear-gradient(180deg,var(--side-a),var(--side-b))}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#5a6cf0,#3345d6);display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(67,87,230,.7)}
+.logo svg{width:20px;height:20px}
+.brand b{display:block;font-size:15px;letter-spacing:.02em;line-height:1.25}
+.brand small{display:block;color:var(--mute);font-size:12px}
+.beta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent-d);font-size:11px;font-weight:700;vertical-align:1px;white-space:nowrap;flex:none}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;position:relative}
+.steps li{position:relative}
+.steps button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:11px;background:transparent;color:var(--ink2);transition:background .18s,color .18s}
+.steps button:hover{background:rgba(67,87,230,.06)}
+.steps .dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:1.5px solid var(--line2);background:var(--surface);color:var(--mute);transition:all .2s}
+.steps .tx{display:flex;flex-direction:column;min-width:0}
+.steps .tx b{font-size:13.5px;font-weight:600;line-height:1.35}
+.steps .tx small{font-size:11.5px;color:var(--mute);line-height:1.3}
+.steps li.cur button{background:var(--surface);box-shadow:var(--sh1),0 0 0 1px var(--line);color:var(--ink)}
+.steps li.cur .dot{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 0 4px var(--accent-soft)}
+.steps li.done .dot{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
+.steps li.warn .dot{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.steps li.bad .dot{background:var(--err-bg);border-color:var(--err-line);color:var(--err)}
+.steps li::before{content:"";position:absolute;left:23px;top:-12px;width:2px;height:14px;background:var(--line)}
+.steps li:first-child::before{display:none}
+.side .foot{margin-top:auto;padding:0 8px;color:var(--mute);font-size:12px;line-height:1.6}
+.main{min-width:0;padding:0 32px 120px}
+.top{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:20px 0 6px;max-width:880px;margin:0 auto}
+.top .save-state{margin-right:auto;font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.top .save-state i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:11px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;box-shadow:var(--sh1);transition:transform .12s,box-shadow .18s,background .18s,border-color .18s}
+.btn:hover{border-color:var(--line3);background:var(--hov)}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px -8px rgba(67,87,230,.9)}
+.btn.primary:hover{background:var(--accent-d);border-color:var(--accent-d)}
+.btn.ghost{border-color:transparent;background:transparent;box-shadow:none;color:var(--ink2)}
+.btn.ghost:hover{background:var(--hover-tint)}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:9px}
+.btn.danger{color:var(--err)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.menu{position:relative}
+.menu .pop{position:absolute;right:0;top:46px;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh2);padding:6px;z-index:30}
+.menu .pop button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:8px;font-size:14px}
+.menu .pop button:hover{background:var(--bg)}
+.stage{max-width:880px;margin:0 auto}
+.mobilebar{display:none}
+.step{animation:rise .34s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.step h1{margin:18px 0 6px;font-size:28px;line-height:1.35;letter-spacing:.01em;outline:none}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+.lead{margin:0 0 24px;color:var(--ink2);max-width:62ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2);padding:26px 28px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:16px}
+.card .sub{margin:0 0 18px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+.grid .span2{grid-column:1/-1}
+.field{min-width:0}
+.flabel{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.flabel label{font-weight:700;font-size:14px}
+.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+.tag.req{background:var(--req-bg);color:var(--err);border-color:var(--err-line)}
+.hint{color:var(--mute);font-size:12.5px;line-height:1.55;margin:0 0 8px}
+.in{width:100%;height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:11px;background:var(--surface);font-size:15px;transition:border-color .15s,box-shadow .15s;appearance:none;-webkit-appearance:none}
+.in::placeholder{color:var(--ph)}
+.in:hover{border-color:var(--line3)}
+.in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(67,87,230,.14)}
+.sel{position:relative}
+.sel::after{content:"";position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.sel select{padding-right:36px;text-overflow:ellipsis}
+.sel select.ph{color:var(--ph2)}
+.sel select.stdph{color:var(--ph3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:40px;padding:0 18px;border-radius:99px;border:1px solid var(--line2);background:var(--surface);font-weight:600;font-size:14px;color:var(--ink2);transition:all .16s;box-shadow:var(--sh1)}
+.chip:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 14px -8px rgba(67,87,230,.9)}
+.chip.unconf{border-style:dashed;color:var(--mute);font-weight:500;box-shadow:none}
+.chip.unconf.on{background:var(--info-bg);border:1px solid var(--unc-line);color:var(--info);box-shadow:none}
+.msg{margin-top:6px}
+.msg:empty{display:none}
+.m{display:flex;gap:8px;align-items:flex-start;font-size:12.8px;line-height:1.5;padding:7px 10px;border-radius:9px;margin-top:6px;animation:rise .2s both}
+.m::before{flex:none;content:"!";width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;margin-top:1px}
+.m-error{background:var(--err-bg);color:var(--err);border:1px solid var(--err-line)}.m-error::before{background:var(--err);color:var(--on-err)}
+.m-warn,.m-todo{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}.m-warn::before,.m-todo::before{background:var(--warn-dot);color:var(--on-warn)}
+.m-std{background:var(--info-bg);color:var(--info);border:1px solid var(--info-line)}.m-std::before{content:"i";background:var(--info-dot);color:var(--on-info);font-style:italic}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:12px;font-size:13.5px;margin-bottom:18px;border:1px solid var(--line);background:var(--surface)}
+.banner.info{background:var(--info-bg);border-color:var(--info-line);color:var(--info-ink)}
+.banner.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
+.banner.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok-ink)}
+.banner b{display:block;margin-bottom:1px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;font-size:14px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pill{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--bg);color:var(--ink2);border:1px solid var(--line)}
+.pill.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}
+.pill.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}
+.pill.bad{background:var(--err-bg);color:var(--err);border-color:var(--err-line)}
+.pill.unc{background:var(--info-bg);color:var(--info);border-color:var(--unc-line)}
+ul.plain{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:13.5px}
+ul.plain li{margin:3px 0}
+/* loads */
+.lc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2);margin-bottom:16px;animation:rise .3s both}
+.lc-head{border-radius:var(--r) var(--r) 0 0;display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--head-grad)}
+.lc-no{width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent-d);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.lc-title{font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-title.dim{color:var(--mute);font-weight:500}
+.lc-kw{color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
+.lc-sp{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+.iconbtn{width:34px;height:34px;border-radius:9px;border:1px solid transparent;background:transparent;display:grid;place-items:center;color:var(--mute)}
+.iconbtn:hover{background:var(--hover-tint);color:var(--ink)}
+.iconbtn.del:hover{background:var(--err-bg);color:var(--err)}
+.iconbtn svg{width:17px;height:17px}
+.lc-body{padding:18px 18px 8px}
+.lc-body .grid{gap:16px 20px}
+details.more{margin:6px 0 14px;border:1px dashed var(--line2);border-radius:12px;background:var(--surface3)}
+details.more summary{cursor:pointer;padding:11px 14px;font-weight:600;font-size:13.5px;color:var(--ink2);list-style:none;display:flex;align-items:center;gap:8px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .2s;margin-right:4px}
+details.more[open] summary::before{transform:rotate(45deg)}
+details.more .grid{padding:4px 14px 16px}
+.lc-foot{padding:0 18px 16px}
+.addrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 4px;flex-wrap:wrap}
+.empty{border:1.5px dashed var(--line2);border-radius:var(--r);padding:36px;text-align:center;color:var(--mute);background:var(--surface3)}
+.sumbar{display:flex;gap:18px;align-items:center;color:var(--ink2);font-size:13.5px;flex-wrap:wrap}
+.sumbar b{font-variant-numeric:tabular-nums}
+/* combo */
+.combo{position:relative}
+.combo .in{padding-right:52px;min-height:48px}
+.combo-btn{position:absolute;right:4px;top:2px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);border-radius:8px;font-size:14px}
+.combo-btn:hover{background:var(--bg)}
+.combo-list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 6px);max-height:264px;overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:12px;box-shadow:0 18px 40px -14px rgba(22,29,43,.35);padding:5px}
+.combo-list .opt{min-height:44px;display:flex;align-items:center;padding:9px 12px;border-radius:8px;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums}
+.combo-list .opt.act{background:var(--accent-soft);color:var(--accent-d)}
+.combo-list .opt.cur{font-weight:700}
+.combo-list .opt.none{color:var(--mute);cursor:default;font-size:13px}
+.combo-list .opt.unc{color:var(--info);border-top:1px solid var(--line);margin-top:4px;border-radius:0 0 8px 8px}
+.combo-list .cnt{padding:6px 12px 4px;font-size:11.5px;color:var(--mute)}
+/* branches */
+.stg{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2);margin-bottom:16px}
+.stg-head{border-radius:var(--r) var(--r) 0 0;padding:11px 18px;background:var(--head-grad);border-bottom:1px solid var(--line);font-weight:700;display:flex;align-items:center;gap:10px}
+.stg-body{display:grid;grid-template-columns:1fr 1fr}
+.slot{padding:16px 18px 10px;min-width:0}
+.slot+.slot{border-left:1px solid var(--line)}
+.slot-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.side-tag{font-size:12px;font-weight:800;padding:2px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent-d)}
+.slot .grid{gap:12px 14px}
+.slot .in{height:40px;font-size:14px}
+.slot .flabel label{font-size:12.5px}
+.slot .hint{font-size:11.8px;margin-bottom:5px}
+.blankslot{color:var(--mute);font-size:13px;padding:6px 0 14px}
+.linkbtn{border:0;background:none;color:var(--accent-d);font-size:12px;font-weight:700;padding:0 0 0 6px;text-decoration:underline;text-underline-offset:2px}
+/* review */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh1)}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--mute)}
+.stat.is-todo b{color:var(--warn)}.stat.is-unc b{color:var(--info)}.stat.is-warn b{color:var(--warn)}.stat.is-err b{color:var(--err)}.stat.is-zero b{color:var(--ok)}
+.rsec{margin-bottom:18px}
+.rsec-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}
+.rsec-h h2{margin:0;font-size:15px}
+.rtab{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh1)}
+.rtab th{background:var(--surface2);font-size:12px;color:var(--mute);text-align:left;font-weight:700;padding:9px 12px;white-space:nowrap}
+.rtab td{padding:10px 12px;border-top:1px solid var(--line);font-size:14px;vertical-align:top}
+.rtab.kvt th{width:200px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink2);border-top:1px solid var(--line);vertical-align:top;padding:10px 14px;white-space:normal}
+.rtab.kvt tr:first-child th,.rtab.kvt tr:first-child td{border-top:0}
+.rtab td .std{color:var(--ink2)}
+.rtab td .std em{font-style:normal;color:var(--mute);font-size:12px;margin-left:6px}
+.rtab td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rtab .edit{width:1%;white-space:nowrap;text-align:right}
+.rtab tr.hl td,.rtab tr.hl th{background:var(--hl)}
+.rtab tr.hl-unc td,.rtab tr.hl-unc th{background:var(--hl-unc)}
+.rtab tr.hl-err td,.rtab tr.hl-err th{background:var(--hl-err)}
+.badge{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.todo{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
+.badge.unc{background:var(--info-bg);color:var(--info);border:1px solid var(--unc-line)}
+.badge.std{background:var(--surface2);color:var(--mute);border:1px solid var(--line)}
+.badge.opt{color:var(--mute);font-weight:500}
+.badge.err{background:var(--err-bg);color:var(--err);border:1px solid var(--err-line)}
+.iss{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px}
+.iss li{margin:2px 0;color:var(--warn)}
+.iss li.e{color:var(--err)}
+.lv{display:inline-block;font-size:11px;font-weight:800;padding:0 7px;border-radius:99px;margin-right:6px;border:1px solid currentColor;line-height:1.5;vertical-align:1px;white-space:nowrap;flex:none}
+/* nav */
+.nav{position:fixed;left:288px;right:0;bottom:0;padding:18px 32px 20px;background:linear-gradient(180deg,var(--bg-0),var(--bg) 40%);pointer-events:none;z-index:20}
+.nav .in-nav{max-width:880px;margin:0 auto;display:flex;justify-content:space-between;gap:12px;pointer-events:auto}
+.nav .btn{height:46px;padding:0 22px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--toast-bg);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;box-shadow:0 16px 36px -12px rgba(0,0,0,.5);opacity:0;transition:all .28s;z-index:100;pointer-events:none;max-width:92vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:16px;padding:0;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);max-width:min(440px,92vw);width:100%}
+dialog::backdrop{background:rgba(22,29,43,.4);backdrop-filter:blur(2px)}
+dialog .dlg{padding:24px}
+dialog h3{margin:0 0 8px;font-size:17px}
+dialog p{margin:0 0 20px;color:var(--ink2);font-size:14px}
+dialog .acts{display:flex;justify-content:flex-end;gap:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:960px){
+  .app{display:block}
+  .side{display:none}
+  .main{padding:0 16px 120px}
+  .nav{left:0;padding:14px 16px 16px}
+  .mobilebar{display:block;position:sticky;top:0;z-index:25;margin:0 -16px;padding:12px 16px 10px;background:var(--glass);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .mobilebar .row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+  .mobilebar .row b{font-size:14px}
+  .mobilebar .row span{color:var(--mute)}
+  .mobilebar .bar{height:5px;border-radius:9px;background:var(--line);margin-top:9px;overflow:hidden}
+  .mobilebar .bar i{display:block;height:100%;background:linear-gradient(90deg,#6a7af2,var(--accent));border-radius:9px;transition:width .35s}
+  .top{padding-top:12px;flex-wrap:wrap}
+  .top .save-state{width:100%;margin:0 0 4px}
+  .step h1{font-size:23px}
+  .stg-body{grid-template-columns:1fr}
+  .slot+.slot{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:640px){
+  .card{padding:20px 18px}
+  .grid{grid-template-columns:1fr;gap:18px}
+  .two{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .lc-head{flex-wrap:wrap}
+  .lc-body{padding:16px 14px 6px}
+  .btn span.lbl{display:none}
+  .top .btn{padding:0 12px}
+  .nav .btn{padding:0 16px}
+  .rtab.resp thead{display:none}
+  .rtab.resp tr{display:block;border-top:1px solid var(--line);padding:8px 4px}
+  .rtab.resp tr:first-child{border-top:0}
+  .rtab.resp td{display:flex;gap:10px;border:0;padding:4px 10px}
+  .rtab.resp td::before{content:attr(data-l);flex:none;width:84px;color:var(--mute);font-size:12px;padding-top:2px}
+  .rtab.kvt th{width:auto;display:block;padding-bottom:0}
+  .rtab.kvt td{display:block;padding-top:2px;border-top:0}
+  .rtab.kvt tr{display:block}
+  .rtab .edit{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.side,.top,.nav,.mobilebar{display:none}.app{display:block}.main{padding:0}.card,.rtab{box-shadow:none}}
+
+/* ===== 盤の種類カード・標準バッジ ===== */
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kind{position:relative;display:flex;gap:14px;align-items:flex-start;text-align:left;padding:18px 20px;border:1.5px solid var(--line2);border-radius:14px;background:var(--surface);box-shadow:var(--sh1);transition:border-color .16s,background .16s,box-shadow .16s,transform .12s}
+.kind:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+.kind:active{transform:translateY(1px)}
+.kind.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 4px rgba(98,117,242,.16)}
+.kicon{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-d)}
+.kind.on .kicon{background:var(--accent);color:#fff}
+.kicon svg{width:24px;height:24px}
+.ktx b{display:block;font-size:17px;margin-bottom:2px}
+.ktx small{display:block;color:var(--mute);font-size:12.8px;line-height:1.55}
+.kcheck{position:absolute;right:14px;top:14px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:12px;color:transparent}
+.kind.on .kcheck{background:var(--accent);border-color:var(--accent);color:#fff}
+.tag.std{background:var(--accent-soft);color:var(--accent-d);border-color:var(--accent-line)}
+.field.is-std .in{background:var(--std-bg);border-color:var(--accent-line)}
+.field.is-std .in:focus{background:var(--surface)}
+.chip.on.std{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-d);box-shadow:none}
+.themebtn .ic-sun{display:none}
+html[data-theme=dark] .themebtn .ic-sun{display:inline-block}
+html[data-theme=dark] .themebtn .ic-moon{display:none}
+html{scroll-padding-bottom:120px}
+@media (max-width:960px){
+  .main{padding-bottom:210px}
+  .nav{background:linear-gradient(180deg,var(--bg-0),var(--bg) 26%)}
+}
+@media (max-width:640px){.kinds{grid-template-columns:1fr}}
+/* ===== ダークモード ===== */
+html[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0e121b;--bg-0:rgba(14,18,27,0);--glass:rgba(14,18,27,.9);--surface:#161b27;--surface2:#1b2130;--surface3:#131824;
+  --head-grad:linear-gradient(180deg,#1c2232,#181e2c);--hov:#1d2434;--side-a:#121723;--side-b:#0e121b;
+  --ink:#e8ebf3;--ink2:#b9c0d3;--mute:#8d97ae;--line:#272e3f;--line2:#374057;--line3:#4b5772;
+  --accent:#4a5ddc;--accent-d:#97a5ff;--accent-soft:rgba(100,119,244,.17);--accent-line:#3f4c9c;--std-bg:rgba(100,119,244,.10);
+  --ok:#43d3a3;--ok-bg:rgba(67,211,163,.12);--ok-line:rgba(67,211,163,.35);--ok-ink:#86e6c5;--on-ok:#05271c;
+  --warn:#f2b863;--warn-bg:rgba(242,184,99,.11);--warn-line:rgba(242,184,99,.34);--warn-ink:#f6cb8e;--warn-dot:#e0a548;--on-warn:#2b1a02;
+  --err:#ff9296;--err-bg:rgba(255,110,118,.11);--err-line:rgba(255,110,118,.4);--on-err:#2a0b0e;--req-bg:rgba(255,110,118,.10);
+  --info:#a9bbe0;--info-bg:rgba(128,158,215,.11);--info-line:rgba(128,158,215,.3);--info-ink:#c4d0ec;--info-dot:#92a7d2;--on-info:#0b1220;--unc-line:rgba(128,158,215,.4);
+  --hl:rgba(242,184,99,.08);--hl-unc:rgba(128,158,215,.08);--hl-err:rgba(255,110,118,.08);
+  --ph:#6c7791;--ph2:#8691aa;--ph3:#a1abc2;--hover-tint:rgba(255,255,255,.07);--toast-bg:#2e3750;
+  --sh1:0 1px 2px rgba(0,0,0,.45);--sh2:0 1px 2px rgba(0,0,0,.4),0 16px 36px -20px rgba(0,0,0,.8);
+}
+html[data-theme=dark] .eyebrow{color:var(--accent-d)}
+html[data-theme=dark] .in:focus{box-shadow:0 0 0 4px rgba(120,136,255,.22)}
+html[data-theme=dark] .chip:hover{background:var(--accent-soft)}
+html[data-theme=dark] .chip.on{box-shadow:0 6px 14px -8px rgba(91,110,240,.8)}
+html[data-theme=dark] .combo-list{box-shadow:0 18px 40px -14px rgba(0,0,0,.85)}
+html[data-theme=dark] .combo-list .opt.act{background:rgba(120,136,255,.2);color:#cfd6ff}
+html[data-theme=dark] .logo{box-shadow:0 6px 14px -6px rgba(91,110,240,.6)}
+html[data-theme=dark] dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line2)}
+html[data-theme=dark] dialog::backdrop{background:rgba(0,0,0,.6)}
+html[data-theme=dark] .stat.is-warn b{color:var(--warn)}
+html[data-theme=dark] .badge.todo,html[data-theme=dark] .pill.warn{color:var(--warn-ink)}
+html[data-theme=dark] .rtab th{color:var(--mute)}
+html[data-theme=dark] .steps li.cur button{box-shadow:var(--sh1),0 0 0 1px var(--line2)}
+html[data-theme=dark] .tag.req{color:var(--err)}
+html[data-theme=dark] select.in option{background:#1b2130;color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){body,.card,.in,.chip,.btn,.lc,.stg,.rtab{transition-property:background-color,border-color,color,box-shadow;transition-duration:.2s}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>このページはJavaScriptが必要です。</noscript>
+<script>
+(function(){
+'use strict';
+var MODELS = {"MCB|三菱電機":["NF63-SV 2P50AF10AT","NF63-SV 2P50AF15AT","NF63-SV 2P50AF20AT","NF63-SV 2P50AF30AT","NF63-SV 2P50AF40AT","NF63-SV 2P50AF50AT","NF63-SV 2P60AF60AT","NF63-SV 3P50AF10AT","NF63-SV 3P50AF15AT","NF63-SV 3P50AF20AT","NF63-SV 3P50AF30AT","NF63-SV 3P50AF40AT","NF63-SV 3P50AF50AT","NF63-SV 3P60AF60AT","NF125-SV 3P100AF75AT","NF125-SV 3P100AF100AT","NF250-SV 3P225AF225AT","NF250-SV 3P250AF250AT","NF30-KC 2P30AF3AT","NF30-KC 3P30AF3AT","NF63-SV 3P50AF15AT TCL-05SV3付","NF63-SV 3P50AF30AT TCL-05SV3付","NF63-SV 3P50AF40AT TCL-05SV3付","NF63-SV 3P50AF50AT TCL-05SV3付","NF125-SV 3P100AF50AT TCL-1SV3付","NF125-SV 3P100AF60AT TCL-1SV3付","NF125-SV 3P100AF100AT TCL-1SV3付","NF125-SV 3P125AF125AT TCL-1SV3付","NF250-SV 3P225AF150AT TCL-2SV3付","NF250-SV 3P225AF175AT TCL-2SV3付","NF250-SV 3P225AF225AT TCL-2SV3付","NF63-CV 2P50AF10AT","NF63-CV 2P50AF15AT","NF63-CV 2P50AF20AT","NF63-CV 2P50AF30AT","NF63-CV 2P50AF40AT","NF63-CV 2P50AF50AT","NF63-CV 2P60AF60AT","NF63-CV 3P50AF10AT","NF63-CV 3P50AF15AT","NF63-CV 3P50AF20AT","NF63-CV 3P50AF30AT","NF63-CV 3P50AF40AT","NF63-CV 3P50AF50AT","NF63-CV 3P60AF60AT","NF125-CV 2P100AF50AT","NF125-CV 2P100AF60AT","NF125-CV 2P100AF75AT","NF125-CV 2P100AF100AT","NF125-CV 2P125AF125AT","NF125-CV 3P100AF50AT","NF125-CV 3P100AF60AT","NF125-CV 3P100AF75AT","NF125-CV 3P100AF100AT","NF125-CV 3P125AF125AT","NF250-CV 2P225AF125AT","NF250-CV 2P225AF150AT","NF250-CV 2P225AF175AT","NF250-CV 2P225AF200AT","NF250-CV 2P225AF225AT","NF250-CV 2P250AF250AT","NF250-CV 3P225AF125AT","NF250-CV 3P225AF150AT","NF250-CV 3P225AF175AT","NF250-CV 3P225AF200AT","NF250-CV 3P225AF225AT","NF250-CV 3P250AF250AT","NF32-SV 2P30AF3AT","NF32-SV 2P30AF5AT","NF32-SV 2P30AF10AT","NF32-SV 2P30AF15AT","NF32-SV 2P30AF20AT","NF32-SV 2P30AF30AT","NF32-SV 3P30AF3AT","NF32-SV 3P30AF5AT","NF32-SV 3P30AF10AT","NF32-SV 3P30AF15AT","NF32-SV 3P30AF20AT","NF32-SV 3P30AF30AT","NF125-SV 2P100AF15AT","NF125-SV 2P100AF20AT","NF125-SV 2P100AF30AT","NF125-SV 2P100AF40AT","NF125-SV 2P100AF50AT","NF125-SV 2P100AF60AT","NF125-SV 2P100AF75AT","NF125-SV 2P100AF100AT","NF125-SV 2P125AF125AT","NF125-SV 3P100AF15AT","NF125-SV 3P100AF20AT","NF125-SV 3P100AF30AT","NF125-SV 3P100AF40AT","NF125-SV 3P100AF50AT","NF125-SV 3P100AF60AT","NF125-SV 3P125AF125AT","NF250-SV 2P225AF125AT","NF250-SV 2P225AF150AT","NF250-SV 2P225AF175AT","NF250-SV 2P225AF200AT","NF250-SV 2P225AF225AT","NF250-SV 2P250AF250AT","NF250-SV 3P225AF125AT","NF250-SV 3P225AF150AT","NF250-SV 3P225AF175AT","NF250-SV 3P225AF200AT"],"ELB|三菱電機":["NV63-SV 2P50AF20AT 30mA","NV63-SV 3P50AF30AT 30mA","NV63-SV 3P50AF20AT 100mA","NV63-SV 3P50AF15AT 30mA TCL-05SV3付","NV63-SV 3P50AF20AT 30mA TCL-05SV3付","NV63-SV 3P50AF30AT 30mA TCL-05SV3付","NV63-SV 3P50AF40AT 30mA TCL-05SV3付","NV63-SV 3P50AF50AT 30mA TCL-05SV3付","NV63-SV 3P60AF60AT 30mA TCL-05SV3付","NV125-SV 3P100AF50AT 30mA TCL-1SV3付","NV125-SV 3P100AF60AT 30mA TCL-1SV3付","NV125-SV 3P100AF75AT 30mA TCL-1SV3付","NV125-SV 3P100AF100AT 30mA TCL-1SV3付","NV125-SV 3P125AF125AT 30mA TCL-1SV3付","NV250-SV 3P225AF150AT 30mA TCL-2SV3付","NV250-SV 3P225AF175AT 30mA TCL-2SV3付","NV250-SV 3P225AF200AT 30mA TCL-2SV3付","NV250-SV 3P225AF225AT 30mA TCL-2SV3付","NV250-SV 3P250AF250AT 30mA TCL-2SV3付","NV63-SV 3P50AF15AT 100mA TCL-05SV3付","NV63-SV 3P50AF20AT 100mA TCL-05SV3付","NV63-SV 3P50AF30AT 100mA TCL-05SV3付","NV63-SV 3P50AF40AT 100mA TCL-05SV3付","NV63-SV 3P50AF50AT 100mA TCL-05SV3付","NV63-SV 3P60AF60AT 100mA TCL-05SV3付","NV125-SV 3P100AF50AT 100mA TCL-1SV3付","NV125-SV 3P100AF60AT 100mA TCL-1SV3付","NV125-SV 3P100AF75AT 100mA TCL-1SV3付","NV125-SV 3P100AF100AT 100mA TCL-1SV3付","NV125-SV 3P125AF125AT 100mA TCL-1SV3付","NV250-SV 3P225AF150AT 100mA TCL-2SV3付","NV250-SV 3P225AF175AT 100mA TCL-2SV3付","NV250-SV 3P225AF200AT 100mA TCL-2SV3付","NV250-SV 3P225AF225AT 100mA TCL-2SV3付","NV250-SV 3P250AF250AT 100mA TCL-2SV3付","NV63-CV 2P50AF15AT 30mA","NV63-CV 2P50AF20AT 30mA","NV63-CV 2P50AF30AT 30mA","NV63-CV 2P50AF40AT 30mA","NV63-CV 2P50AF50AT 30mA","NV63-CV 2P60AF60AT 30mA","NV63-CV 3P50AF15AT 30mA","NV63-CV 3P50AF15AT 100・200・500mA切換","NV63-CV 3P50AF20AT 30mA","NV63-CV 3P50AF20AT 100・200・500mA切換","NV63-CV 3P50AF30AT 30mA","NV63-CV 3P50AF30AT 100・200・500mA切換","NV63-CV 3P50AF40AT 30mA","NV63-CV 3P50AF40AT 100・200・500mA切換","NV63-CV 3P50AF50AT 30mA","NV63-CV 3P50AF50AT 100・200・500mA切換","NV63-CV 3P60AF60AT 30mA","NV63-CV 3P60AF60AT 100・200・500mA切換","NV125-CV 3P100AF60AT 30mA","NV125-CV 3P100AF60AT 100・200・500mA切換","NV125-CV 3P100AF75AT 30mA","NV125-CV 3P100AF75AT 100・200・500mA切換","NV125-CV 3P100AF100AT 30mA","NV125-CV 3P100AF100AT 100・200・500mA切換","NV125-CV 3P125AF125AT 30mA","NV125-CV 3P125AF125AT 100・200・500mA切換","NV250-CV 3P225AF125AT 30mA","NV250-CV 3P225AF125AT 100・200・500mA切換","NV250-CV 3P225AF150AT 30mA","NV250-CV 3P225AF150AT 100・200・500mA切換","NV250-CV 3P225AF175AT 30mA","NV250-CV 3P225AF175AT 100・200・500mA切換","NV250-CV 3P225AF200AT 30mA","NV250-CV 3P225AF200AT 100・200・500mA切換","NV250-CV 3P225AF225AT 30mA","NV250-CV 3P225AF225AT 100・200・500mA切換","NV250-CV 3P250AF250AT 30mA","NV250-CV 3P250AF250AT 100・200・500mA切換","NV32-SV 3P30AF15AT 30mA","NV32-SV 3P30AF15AT 100・200・500mA切換","NV32-SV 3P30AF20AT 30mA","NV32-SV 3P30AF20AT 100・200・500mA切換","NV32-SV 3P30AF30AT 30mA","NV32-SV 3P30AF30AT 100・200・500mA切換","NV32-SV 3P32AF32AT 30mA","NV32-SV 3P32AF32AT 100・200・500mA切換","NV63-SV 2P50AF15AT 30mA","NV63-SV 2P50AF30AT 30mA","NV63-SV 2P50AF40AT 30mA","NV63-SV 2P50AF50AT 30mA","NV63-SV 2P60AF60AT 30mA","NV63-SV 2P63AF63AT 30mA","NV63-SV 3P50AF15AT 30mA","NV63-SV 3P50AF15AT 100・200・500mA切換","NV63-SV 3P50AF20AT 30mA","NV63-SV 3P50AF20AT 100・200・500mA切換","NV63-SV 3P50AF30AT 100・200・500mA切換","NV63-SV 3P50AF40AT 30mA","NV63-SV 3P50AF40AT 100・200・500mA切換","NV63-SV 3P50AF50AT 30mA","NV63-SV 3P50AF50AT 100・200・500mA切換","NV63-SV 3P60AF60AT 30mA","NV63-SV 3P60AF60AT 100・200・500mA切換","NV63-SV 3P63AF63AT 30mA","NV63-SV 3P63AF63AT 100・200・500mA切換","NV125-SV 3P100AF15AT 30mA","NV125-SV 3P100AF15AT 100・200・500mA切換","NV125-SV 3P100AF20AT 30mA","NV125-SV 3P100AF20AT 100・200・500mA切換","NV125-SV 3P100AF30AT 30mA","NV125-SV 3P100AF30AT 100・200・500mA切換","NV125-SV 3P100AF50AT 30mA","NV125-SV 3P100AF50AT 100・200・500mA切換","NV125-SV 3P100AF60AT 30mA","NV125-SV 3P100AF60AT 100・200・500mA切換","NV125-SV 3P100AF75AT 30mA","NV125-SV 3P100AF75AT 100・200・500mA切換","NV125-SV 3P100AF100AT 30mA","NV125-SV 3P100AF100AT 100・200・500mA切換","NV125-SV 3P125AF125AT 30mA","NV125-SV 3P125AF125AT 100・200・500mA切換","NV250-SV 3P225AF125AT 30mA","NV250-SV 3P225AF125AT 100・200・500mA切換","NV250-SV 3P225AF150AT 30mA","NV250-SV 3P225AF150AT 100・200・500mA切換","NV250-SV 3P225AF175AT 30mA","NV250-SV 3P225AF175AT 100・200・500mA切換","NV250-SV 3P225AF200AT 30mA","NV250-SV 3P225AF200AT 100・200・500mA切換","NV250-SV 3P225AF225AT 30mA","NV250-SV 3P225AF225AT 100・200・500mA切換","NV250-SV 3P250AF250AT 30mA","NV250-SV 3P250AF250AT 100・200・500mA切換"],"MCB-C|三菱電機":["BH-C1 2P50AF15AT(2P1E)","BH-C1 2P50AF20AT(2P1E)","BH-C1 2P50AF30AT(2P1E)","BH-C2 2P50AF15AT(2P2E)","BH-C2 2P50AF20AT(2P2E)","BH-C2 2P50AF30AT(2P2E)"],"ELB-C|三菱電機":["BV-C1 2P50AF15AT 15mA(2P1E)","BV-C1 2P50AF20AT 15mA(2P1E)","BV-C1 2P50AF30AT 15mA(2P1E)","BV-C1 2P50AF15AT 30mA(2P1E)","BV-C1 2P50AF20AT 30mA(2P1E)","BV-C1 2P50AF30AT 30mA(2P1E)","BV-C2 2P50AF15AT 15mA(2P2E)","BV-C2 2P50AF20AT 15mA(2P2E)","BV-C2 2P50AF30AT 15mA(2P2E)","BV-C2 2P50AF15AT 30mA(2P2E)","BV-C2 2P50AF20AT 30mA(2P2E)","BV-C2 2P50AF30AT 30mA(2P2E)"],"MCB|富士電機":["BW50SAG 3P50AF15AT BW9BTAA-L3付","BW50SAG 3P50AF20AT BW9BTAA-L3付","BW50SAG 3P50AF30AT BW9BTAA-L3付","BW50SAG 3P50AF40AT BW9BTAA-L3付","BW50SAG 3P50AF50AT BW9BTAA-L3付","BW63SAG 3P63AF60AT BW9BTAA-L3付","BW100EAG 3P100AF50AT BW9BTAA-L3付","BW100EAG 3P100AF60AT BW9BTAA-L3付","BW100EAG 3P100AF75AT BW9BTAA-L3付","BW100EAG 3P100AF100AT BW9BTAA-L3付","BW125JAG 3P125AF125AT BW9BTCA-L3付","BW250EAG 3P250AF150AT BW9BTGA-L3付","BW250EAG 3P250AF175AT BW9BTGA-L3付","BW250EAG 3P250AF200AT BW9BTGA-L3付","BW250EAG 3P250AF250AT BW9BTGA-L3付"],"ELB|富士電機":["EW50SAG 3P50AF15AT 30mA BW9BTAA-L3付","EW50SAG 3P50AF20AT 30mA BW9BTAA-L3付","EW50SAG 3P50AF30AT 30mA BW9BTAA-L3付","EW50SAG 3P50AF40AT 30mA BW9BTAA-L3付","EW50SAG 3P50AF50AT 30mA BW9BTAA-L3付","EW63SAG 3P63AF60AT 30mA BW9BTAA-L3付","EW100EAG 3P100AF50AT 30mA BW9BTAA-L3付","EW100EAG 3P100AF60AT 30mA BW9BTAA-L3付","EW100EAG 3P100AF75AT 30mA BW9BTAA-L3付","EW100EAG 3P100AF100AT 30mA BW9BTAA-L3付","EW125JAG 3P125AF125AT 30mA BW9BTCA-L3付","EW250EAG 3P250AF150AT 30mA BW9BTGA-L3付","EW250EAG 3P250AF175AT 30mA BW9BTGA-L3付","EW250EAG 3P250AF200AT 30mA BW9BTGA-L3付","EW250EAG 3P250AF225AT 30mA BW9BTGA-L3付","EW250EAG 3P250AF250AT 100mA BW9BTGA-L3付","EW50SAG 3P50AF15AT 100mA BW9BTAA-L3付","EW50SAG 3P50AF20AT 100mA BW9BTAA-L3付","EW50SAG 3P50AF30AT 100mA BW9BTAA-L3付","EW50SAG 3P50AF40AT 100mA BW9BTAA-L3付","EW50SAG 3P50AF50AT 100mA BW9BTAA-L3付","EW63SAG 3P63AF60AT 100mA BW9BTAA-L3付","EW100EAG 3P100AF50AT 100mA BW9BTAA-L3付","EW100EAG 3P100AF60AT 100mA BW9BTAA-L3付","EW100EAG 3P100AF75AT 100mA BW9BTAA-L3付","EW100EAG 3P100AF100AT 100mA BW9BTAA-L3付","EW125JAG 3P125AF125AT 100mA BW9BTCA-L3付","EW250EAG 3P250AF150AT 100mA BW9BTGA-L3付","EW250EAG 3P250AF175AT 100mA BW9BTGA-L3付","EW250EAG 3P250AF200AT 100mA BW9BTGA-L3付","EW250EAG 3P250AF225AT 100mA BW9BTGA-L3付"]};
+/* DesignMaster.xlsx: 分電盤採用 → 接続プロファイル → 寸法定義。幅・端子高さ・MODELS内の位置。 */
+var DIMENSION_GROUPS = {"MCB|三菱電機":[[50,24,[0,1,2,3,4,5,6,31,32,33,34,35,36,37,67,68,69,70,71,72],null,25],[75,24,[7,8,9,10,11,12,13,20,21,22,23,38,39,40,41,42,43,44,73,74,75,76,77,78],null,25],[90,24,[14,15,24,25,26,27,50,51,52,53,54,88,89,90,91,92,93,94],null,30],[105,24,[16,17,28,29,30,61,62,63,64,65,66,101,102,103,104],null,35],[50,32,[18],null,25],[78,32,[19],null,25],[60,24,[45,46,47,48,49,79,80,81,82,83,84,85,86,87],null,30],[105,24,[55,56,57,58,59,60,95,96,97,98,99,100],null,70]],"ELB|三菱電機":[[75,24,[0,35,36,37,38,39,40,81,82,83,84,85,86],null,50],[75,24,[1,2,3,4,5,6,7,8,19,20,21,22,23,24,41,42,43,44,45,46,47,48,49,50,51,52,73,74,75,76,77,78,79,80,87,88,89,90,91,92,93,94,95,96,97,98,99],null,25],[90,24,[9,10,11,12,13,25,26,27,28,29,53,54,55,56,57,58,59,60,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115],null,30],[105,24,[14,15,16,17,18,30,31,32,33,34,61,62,63,64,65,66,67,68,69,70,71,72,116,117,118,119,120,121,122,123,124,125,126,127],null,35]],"MCB-C|三菱電機":[[25,24,[0,1,2,3,4,5],41,10.5]],"ELB-C|三菱電機":[[25,24,[0,1,2,3,4,5,6,7,8,9,10,11],41,10.5]],"MCB|富士電機":[[75,24,[0,1,2,3,4,5,6,7,8,9],null,25],[90,24,[10],null,30],[105,24,[11,12,13,14],null,35]],"ELB|富士電機":[[75,24,[0,1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24,25],null,25],[90,24,[10,26],null,30],[105,24,[11,12,13,14,15,27,28,29,30],null,35]]};
+var KW_ALL=[0.1,0.2,0.4,0.75,1.5,2.2,3.7,5.5,7.5,11,15,18.5,22,30,37];
+var KW_BY={'直入れ':KW_ALL,'可逆':KW_ALL,'スターデルタ':[5.5,7.5,11,15,18.5,22,30,37],'インバータ':[0.4,0.75,1.5,2.2,3.7,5.5,7.5,11,15,18.5,22,30,37]};
+var OPT={makers:['三菱電機','富士電機'],circuits:['直入れ','可逆','スターデルタ','インバータ'],breakers:['MCB-S','MCB-C','ELB-S','ELB-C'],cables:['IV','MLFC','E'],
+  ctlv:['AC100V','AC200V'],power:['3P3W','1P3W','1P2W'],reception:['端子台','分岐バー'],mainType:['MCB','ELB'],brType:['MCB','ELB','MCB-C','ELB-C','ブランク'],outs:['外部送り','電源送り','端子出し','予備'],brV:['AC100V','AC200V']};
+var SEC={'400V':['200V','100V'],'200V':['100V']};
+/* =====================================================================
+   盤識別の選択肢（この一覧だけを直せば、選択肢を追加・変更できます）
+   - 並び順のとおりに表示します。
+   - kind は、その盤識別を選べる「盤の種類」です（'分電盤' または '制御盤'）。
+   - 追加するときは {id:'新しい名前',kind:'制御盤'} の形で1行足します。
+     分電盤の種類にだけ出すものは kind:'分電盤' にします。
+   - 一覧にない値が古いJSONに入っていた場合は、消さずに「一覧にない値」として表示します。
+   ===================================================================== */
+var PANEL_ID_OPTIONS=[
+  {id:'分電盤',kind:'分電盤'},
+  {id:'動力盤',kind:'制御盤'},
+  {id:'動力制御盤',kind:'制御盤'},
+  {id:'PLC盤',kind:'制御盤'}
+];
+function panelIdKnown(v){return PANEL_ID_OPTIONS.some(function(o){return o.id===v;});}
+function panelIdKindOf(v){for(var i=0;i<PANEL_ID_OPTIONS.length;i++)if(PANEL_ID_OPTIONS[i].id===v)return PANEL_ID_OPTIONS[i].kind;return '';}
+/* 盤の種類に合う選択肢。いまの値が一覧にない・種類に合わないときは、消さずに末尾へ足す */
+function panelIdChoices(){var K=S.panel.panel_kind,v=S.panel.panel_id;
+  var list=PANEL_ID_OPTIONS.filter(function(o){return !K||o.kind===K;}).map(function(o){return [o.id,o.id];});
+  if(!isBlank(v)&&!list.some(function(x){return x[0]===v;}))list.push([v,v+(panelIdKnown(v)?'（盤の種類と不一致）':'（一覧にない値）')]);
+  return list;}
+/* 盤の種類を分電盤にしたとき、盤識別が空なら「分電盤」を入れる。入っている値は書き換えない */
+function autoPanelId(){if(S.panel.panel_kind!=='分電盤')return false;
+  var d=PANEL_ID_OPTIONS.filter(function(o){return o.kind==='分電盤';})[0];
+  if(!d||!isBlank(S.panel.panel_id)||hasU('panel.panel_id'))return false;
+  S.panel.panel_id=d.id;return true;}
+var BOOLS={standard_enabled:1,transformer_enabled:1,control_circuit_enabled:1,db_enabled:1,dcr_enabled:1,am_enabled:1,control_enabled:1,has_primary:1,use_shinohara_sb_bars:1};
+var KEY='controlcad-input-wizard-v1';
+var LOAD_KEYS=['load_name','power_kw','circuit_type','maker','breaker_code','cable_type','dcr_enabled','am_enabled','control_enabled','control_voltage','remarks'];
+var SLOT_KEYS=['load_name','load_capacity','voltage','breaker_type','breaker_maker','breaker_model','output_type','remarks'];
+var PANEL_KEYS=['panel_kind','case_no','panel_id','panel_name','standard_enabled','voltage','frequency','transformer_enabled','transformer_secondary','control_circuit_enabled','db_enabled','power_source'];
+var DB_KEYS=['panel_name','power_type','reception_type','power_source_info','has_primary','main_breaker_type','main_breaker_maker','main_breaker_rating','main_breaker_model','main_cable_auto','busbar_breaker_pitch','use_shinohara_sb_bars'];
+var COMPACT_PITCHES=['190','210','260'];
+var STEPS=[
+ {id:'basic',title:'案件・盤の基本',sub:'案件番号・盤識別・盤名称'},
+ {id:'standard',title:'標準設定',sub:'空欄を会社標準で補うか'},
+ {id:'power',title:'電源・主幹',sub:'電圧・周波数・変圧器'},
+ {id:'loads',title:'負荷',sub:'モーターなどの負荷'},
+ {id:'dbset',title:'分電盤の設定',sub:'電源種別・主幹'},
+ {id:'br2',title:'分岐（2次側）',sub:'分岐遮断器'},
+ {id:'br1',title:'分岐（1次側）',sub:'1次側ありのときだけ'},
+ {id:'pitch',title:'分岐遮断器の配置間隔',sub:'左右の芯々寸法・渡りバー'},
+ {id:'review',title:'確認',sub:'内容を確かめて保存'}];
+var S=null;
+
+function isBlank(v){return v===''||v===null||v===undefined;}
+function blankLoad(){return {load_name:'',power_kw:'',circuit_type:'',maker:'',breaker_code:'',cable_type:'',dcr_enabled:null,am_enabled:null,control_enabled:null,control_voltage:'',remarks:''};}
+function blankSlot(){return {load_name:'',load_capacity:'',voltage:'',breaker_type:'',breaker_maker:'',breaker_model:'',output_type:'',remarks:''};}
+function slots(){var a=[];for(var i=0;i<20;i++)a.push(blankSlot());return a;}
+function newState(){return {
+  panel:{panel_kind:'',case_no:'',panel_id:'',panel_name:'',standard_enabled:true,voltage:'',frequency:'',transformer_enabled:null,transformer_secondary:'',control_circuit_enabled:null,db_enabled:null,power_source:''},
+  loads:[blankLoad()],
+  db:{main_cable_auto:'IV',panel_name:'',power_type:'',reception_type:'',power_source_info:'',has_primary:null,main_breaker_type:'',main_breaker_maker:'',main_breaker_rating:'',main_breaker_model:'',busbar_breaker_pitch:'',use_shinohara_sb_bars:null,secondary:slots(),primary:slots()},
+  unconfirmed:{},std:{},
+  ui:{step:'basic',stages2:3,stages1:3,touched:{},attempt:{},visited:{}}
+};}
+function getp(p){var a=p.split('.'),o=S;for(var i=0;i<a.length;i++){if(o==null)return undefined;o=o[a[i]];}return o;}
+function setp(p,v){var a=p.split('.'),o=S;for(var i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v;}
+function lastKey(p){var a=p.split('.');return a[a.length-1];}
+function blankOf(p){return BOOLS[lastKey(p)]?null:'';}
+function hasU(p){return !!S.unconfirmed[p];}
+function std(){return S.panel.standard_enabled===true;}
+function effVoltage(){return S.panel.voltage||(std()?'200V':'');}
+function normKey(s){return String(s==null?'':s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');}
+function normNum(s){return String(s==null?'':s).normalize('NFKC').replace(/\s+/g,'').replace(/kw$/i,'');}
+function numOK(s){return /^\d+(\.\d+)?$/.test(s)&&parseFloat(s)>0;}
+function normText(s){return String(s==null?'':s).normalize('NFKC').trim();}
+function halfWidth(s){
+  return String(s??'').replace(/[\uFF01-\uFF5E\u3000]/g,function(c){
+    return c==='\u3000'?' ':String.fromCharCode(c.charCodeAt(0)-0xFEE0);
+  });
+}
+function pitchNumber(v){
+  var s=normText(v).replace(',','.'),n=Number(s);
+  return /^\d+(\.\d+)?$/.test(s)&&Number.isFinite(n)&&n>0?n:null;
+}
+/* 取込側の規則（DistributionBranchLayout.GetErrors・ExcelMasterService.ExtractDbBreakerPoles・DistributionBoardDrawingEngine の電源表記）に合わせる */
+function breakerElectrical(m){return normText(m).match(/(\d+)P\d+AF(\d+)AT/i);}
+function polesOf(m){var e=breakerElectrical(m);return e?Number(e[1]):null;}
+// TrialMaster が計算用マスターから全メーカーの寸法を一括生成。
+var MASTER_VERSION = '579DACC6E537EB11';
+document.title += ' [マスター ' + MASTER_VERSION + ']';
+var BREAKER_BY_MODEL=new Map();
+var BREAKERS=Object.keys(MODELS).flatMap(function(key){
+  var group=key.split('|'),dims=new Map();
+  (DIMENSION_GROUPS[key]||[]).forEach(function(row){
+    row[2].forEach(function(i){dims.set(i,[row[0],row[1],row[3]??null,row[4]??null]);});
+  });
+  return MODELS[key].map(function(model,i){
+    var e=breakerElectrical(model),d=dims.get(i)||[null,null,null];
+    var spec={model:model,type:group[0],maker:group[1],poles:Number(e[1]),rating:Number(e[2]),width:d[0],terminal:d[1],terminal2:d[2],pitch:d[3]};
+    BREAKER_BY_MODEL.set(normKey(model),spec);
+    return spec;
+  });
+});
+function breakerSpec(model){return BREAKER_BY_MODEL.get(normKey(model));}
+var MAIN_POLES={'3P3W':3,'1P2W':2,'1P3W':3};
+function mainConstraints(){
+  var d=S.db,r=normNum(d.main_breaker_rating);
+  return {type:d.main_breaker_type,maker:d.main_breaker_maker,
+    rating:/^\d+$/.test(r)?Number(r):null,poles:MAIN_POLES[d.power_type]};
+}
+function mainModels(){
+  var c=mainConstraints();
+  return BREAKERS.filter(function(b){
+    return OPT.mainType.includes(b.type)&&(!c.type||c.type===b.type)&&(!c.maker||c.maker===b.maker)&&
+      (c.rating==null||c.rating===b.rating)&&(!c.poles||c.poles===b.poles);
+  }).map(function(b){return b.model;});
+}
+function breakerShape(type){return type.endsWith('-C')?'協約形':'通常形';}
+function slotShape(slot,spec){
+  if(slot.breaker_type==='ブランク')return null;
+  if(spec)return breakerShape(spec.type);
+  if(/-c\d*$/i.test(normText(slot.breaker_model).split(/\s+/)[0]))return '協約形';
+  return isBlank(slot.breaker_type)?null:breakerShape(slot.breaker_type);
+}
+function hasCompactBranches(){
+  return S.db.secondary.concat(S.db.has_primary===true?S.db.primary:[]).some(function(slot){
+    return slotShape(slot,breakerSpec(slot.breaker_model))==='協約形';
+  });
+}
+function pairDifferences(left,right){
+  var l=breakerSpec(left.breaker_model),r=breakerSpec(right.breaker_model),
+      ls=slotShape(left,l),rs=slotShape(right,r),p=polesOf(left.breaker_model),q=polesOf(right.breaker_model),diffs=[];
+  if(ls&&rs&&ls!==rs)diffs.push(['error','協約形と通常形は同じ段に配置できません。片側を「ブランク」にして段を分けます。']);
+  if(p&&q&&p!==q)diffs.push(['error','左は'+p+'極、右は'+q+'極で、極数が違います。片側を「ブランク」にして段を分けます。']);
+  if(l&&r&&l.width!=null&&r.width!=null&&l.width!==r.width)
+    diffs.push(['error','本体幅が異なります（左'+l.width+' mm、右'+r.width+' mm）。片側をブランクにして段を分けてください。']);
+  if(l&&r&&l.pitch!=null&&r.pitch!=null&&l.pitch!==r.pitch)
+    diffs.push(['error','端子ピッチが異なります（左'+l.pitch+' mm、右'+r.pitch+' mm）。同じピッチを選ぶか段を分けてください。']);
+  if(l&&r&&l.terminal!=null&&r.terminal!=null&&l.terminal!==r.terminal)
+    diffs.push(['warn','端子高さは左が'+l.terminal+'mm、右が'+r.terminal+'mmです。']);
+  if(l&&r&&l.terminal2!=null&&r.terminal2!=null&&l.terminal2!==r.terminal2)
+    diffs.push(['warn','もう一方の端子高さは左が'+l.terminal2+'mm、右が'+r.terminal2+'mmです。']);
+  return diffs;
+}
+var PV={'3P3W':['AC200V'],'1P2W':['AC100V'],'1P3W':['AC100V','AC200V']};
+var PVLABEL={'3P3W':'3φ3W AC200V','1P2W':'1φ2W AC100V','1P3W':'1φ3W AC200/100V'};
+function allowedVolts(){return PV[S.db.power_type]||OPT.brV;}
+function leftActive(kind,k){if(k%2!==1)return null;var l=S.db[kind][k-1];return l.breaker_type!=='ブランク'?l:null;}
+function slotVolts(kind,k){var l=leftActive(kind,k);if(l&&!isBlank(l.voltage))return [l.voltage];return allowedVolts();}
+function branchVoltageError(kind,k,model){
+  var s=S.db[kind][k],volts=slotVolts(kind,k);
+  var voltage=s.voltage||(volts.length===1?volts[0]:'');
+  var family=/^(BH|BV)-C1(?=$|\s|2P|\()/i.exec(normText(model));
+  if(!family||normKey(voltage)!=='ac200v')return '';
+  var prefix=family[1].toUpperCase();
+  return prefix+'-C1はAC100V専用です。AC200Vの分岐では'+prefix+'-C2など、電圧に合う型式を選んでください。';
+}
+function slotModels(kind,k){
+  var s=S.db[kind][k],all=modelList(s.breaker_type,s.breaker_maker),l=leftActive(kind,k);
+  return all.filter(function(m){return !branchVoltageError(kind,k,m)&&
+    (!l||pairDifferences(l,{breaker_model:m,breaker_type:s.breaker_type}).length===0);});
+}
+function lvTag(it){return it.level==='error'?'<b class="lv e">取込不可</b>':it.level==='warn'?'<b class="lv w">注意</b>':'';}
+function modelList(type,maker){var mk=maker||(std()?'三菱電機':'');if(!type||!mk||type==='ブランク')return [];return MODELS[type+'|'+mk]||[];}
+function kwCand(i){var L=S.loads[i];var mk=L.maker||(std()?'三菱電機':'');var v=effVoltage();var list=(v&&L.circuit_type&&mk&&KW_BY[L.circuit_type])?KW_BY[L.circuit_type]:KW_ALL;return list.map(String);}
+function loadEmpty(i){var o=S.loads[i];for(var k in o){if(S.std['loads.'+i+'.'+k])continue;if(!isBlank(o[k])||hasU('loads.'+i+'.'+k))return false;}return true;}
+function slotEmpty(kind,i){var o=S.db[kind][i];for(var k in o){if(S.std['db.'+kind+'.'+i+'.'+k])continue;if(!isBlank(o[k])||hasU('db.'+kind+'.'+i+'.'+k))return false;}return true;}
+function stageCount(kind){var n=S.ui[kind==='secondary'?'stages2':'stages1'];var last=-1;for(var i=0;i<20;i++)if(!slotEmpty(kind,i))last=i;return Math.min(10,Math.max(n,Math.floor(last/2)+1,1));}
+
+/* ---------- 検証（わかりやすい言葉で） ---------- */
+function issues(){
+  var L=[],P=S.panel,D=S.db,sd=std(),isDb=P.panel_kind==='分電盤';
+  function add(step,path,level,label,text,inl){L.push({step:step,path:path,level:level,label:label,text:text,inl:!!inl});}
+  function req(step,path,label,text,stdv){
+    var v=getp(path);if(!isBlank(v))return false;
+    if(hasU(path))add(step,path,'unconf',label,'未確認として保存します');
+    else if(stdv&&sd)add(step,path,'std',label,'空欄のままなら、標準の'+stdv+'で取り込みます',path.indexOf('panel.')===0);
+    else add(step,path,'todo',label,text||'未入力です');
+    return true;}
+  req('basic','panel.panel_kind','盤の種類','盤の種類（制御盤か分電盤か）を選んでください。');
+  if(isBlank(P.panel_id)&&!hasU('panel.panel_id')){add('basic','panel.panel_id','error','盤識別','盤識別が未入力です。このままだと取込がエラーになります（再取込で別の盤と混同しないために必要）。保存はできます。');L[L.length-1].soft=true;}
+  else req('basic','panel.panel_id','盤識別','盤識別が未入力です。再取込で別の盤と混同しないために必要です。');
+  if(!isBlank(P.panel_id)&&!hasU('panel.panel_id')){
+    if(!panelIdKnown(P.panel_id))add('basic','panel.panel_id','warn','盤識別','盤識別「'+P.panel_id+'」は選択肢の一覧にありません。読み込んだ値は消さずに残しています。一覧から選び直すこともできます。');
+    else if(P.panel_kind&&panelIdKindOf(P.panel_id)!==P.panel_kind)add('basic','panel.panel_id','warn','盤識別','盤の種類は「'+P.panel_kind+'」ですが、盤識別は「'+P.panel_id+'」です。値は消さずに残しています。盤識別を選び直すか、盤の種類を確認してください。');}
+  if(isBlank(P.panel_name)&&!hasU('panel.panel_name'))add('basic','panel.panel_name','todo','盤名称','盤名称が未入力です（任意ですが、確認事項に残ります）。');
+  if(!isBlank(P.voltage)&&['200V','400V'].indexOf(P.voltage)<0)add('power','panel.voltage','error','電圧','「'+P.voltage+'」は選択肢にありません（200V・400V）。取込がエラーになります。');
+  if(!isBlank(P.frequency)&&['50Hz','60Hz'].indexOf(P.frequency)<0)add('power','panel.frequency','error','周波数','「'+P.frequency+'」は選択肢にありません（50Hz・60Hz）。取込がエラーになります。');
+  req('power','panel.voltage','電圧','盤の電圧を選んでください。','200V');
+  req('power','panel.frequency','周波数','周波数を選んでください。','50Hz');
+  if(!isDb&&P.transformer_enabled===true){
+    var sv=P.transformer_secondary,ev=effVoltage();
+    if(isBlank(sv))req('power','panel.transformer_secondary','変圧器二次電圧','変圧器を使うときは、二次電圧を選んでください。');
+    else if((SEC[ev]||[]).indexOf(sv)<0)add('power','panel.transformer_secondary','error','変圧器二次電圧','盤電圧'+(ev||'（未設定）')+'に対して、二次電圧'+sv+'の組合せは使えません。選び直してください。');
+  }
+  var any=false;
+  for(var i=0;!isDb&&i<S.loads.length;i++){
+    if(loadEmpty(i))continue;any=true;
+    var l=S.loads[i],p='loads.'+i+'.',no='負荷'+(i+1)+' ';
+    if(isBlank(l.load_name)){
+      if(!isBlank(l.power_kw))add('loads','loads.'+i,'warn',no+'名称','名称が空欄です。このまま取り込むと、仮の名前「負荷（かんたん入力 行'+(i+1)+'）」になります。名称を入れてください。');
+      else if(hasU(p+'load_name'))req('loads',p+'load_name',no+'名称','名称を入れてください。');
+      else{add('loads',p+'load_name','error',no+'名称','名称を入れてください。このままだと取込がエラーになります（入力した負荷の名称が必要）。保存はできます。');L[L.length-1].soft=true;}
+    }
+    if(isBlank(l.power_kw)){req('loads',p+'power_kw',no+'容量','容量(kW)を入れてください（推測はしません）。');}
+    else{var kw=normNum(l.power_kw);
+      if(!numOK(kw))add('loads',p+'power_kw','error',no+'容量','容量は0より大きい数字で入れてください（例: 5.5）。');
+      else if(kwCand(i).indexOf(String(parseFloat(kw)))<0)add('loads',p+'power_kw','warn',no+'容量',kw+'kWは、この電圧・始動方式の候補にありません。特殊なモーターならそのままで構いません。');}
+    [['circuit_type',OPT.circuits,'始動方式'],['breaker_code',OPT.breakers,'遮断器タイプ'],['cable_type',OPT.cables,'電線種'],['control_voltage',OPT.ctlv,'制御電圧']].forEach(function(c){var v=l[c[0]];if(!isBlank(v)&&c[1].indexOf(v)<0)add('loads',p+c[0],'error',no+c[2],'「'+v+'」は選択肢にありません（'+c[1].join('・')+'）。取込がエラーになります。');});
+    req('loads',p+'circuit_type',no+'始動方式','始動方式を選んでください（推測はしません）。');
+    req('loads',p+'maker',no+'メーカー','メーカーを選んでください。','三菱電機');
+    req('loads',p+'breaker_code',no+'遮断器タイプ','遮断器タイプを選んでください。','MCB-S');
+    req('loads',p+'cable_type',no+'電線種','電線種を選んでください。','IV');
+    if(l.circuit_type==='インバータ'&&isBlank(l.dcr_enabled)&&!hasU(p+'dcr_enabled'))add('loads',p+'dcr_enabled','todo',no+'INV用DCR','DCRのあり・なしが未選択です。このままだと「DCRなし」の機器で選定されます。');
+  }
+  if(!isDb&&!any)add('loads','loads.0','todo','負荷','負荷がまだ1件も入力されていません。');
+  if(isDb){
+    var pitch=pitchNumber(D.busbar_breaker_pitch);
+    if(!isBlank(normText(D.busbar_breaker_pitch))&&pitch===null)
+      add('pitch','db.busbar_breaker_pitch','error','分岐遮断器の配置間隔','0より大きい数値をmm単位で入力してください。');
+    else if(hasCompactBranches()&&pitch===null)
+      add('pitch','db.busbar_breaker_pitch','warn','分岐遮断器の配置間隔','協約形の間隔を選ぶか、寸法を手入力してください。');
+    else if(hasCompactBranches()&&!COMPACT_PITCHES.includes(String(pitch)))
+      add('pitch','db.busbar_breaker_pitch','warn','分岐遮断器の配置間隔','手入力値は保存できます。篠原SBが対応する間隔は190・210・260 mmです。特注間隔は渡りバーと取付寸法を確認してください。');
+    req('dbset','db.power_type','電源種別','電源種別を選んでください。');
+    req('dbset','db.has_primary','1次側あり','1次側があるかどうかを答えてください。');
+    req('dbset','db.main_breaker_type','主幹種別','主幹の種別（MCB／ELB）を選んでください。');
+    if(!isBlank(D.reception_type)&&OPT.reception.indexOf(D.reception_type)<0)add('dbset','db.reception_type','error','受電方法','「'+D.reception_type+'」は選択肢にありません（'+OPT.reception.join('・')+'）。取込がエラーになります。');
+    else if(D.reception_type==='分岐バー')add('dbset','db.reception_type','warn','受電方法','分岐バー受けでは1次側の母線サイズも使いますが、ウィザードでは入力できません。取り込んだあと、アプリの分電盤の表（1次側バーサイズ）で入力してください。');
+    var r=D.main_breaker_rating;
+    if(isBlank(r))req('dbset','db.main_breaker_rating','主幹定格','主幹の定格電流(A)を整数で入れてください。');
+    else if(!/^\d+$/.test(normNum(r))||parseInt(normNum(r),10)<1)add('dbset','db.main_breaker_rating','error','主幹定格','定格は整数で入れてください（例: 100）。小数や単位は付けません。');
+    if(cableMode()!=='手動'&&!/\d+P\d+AF\d+AT/i.test(normKey(D.main_breaker_model)))
+      add('dbset','db.main_breaker_model','warn','主幹電線','自動選定にはATが記載された主幹型式を選んでください。定格だけでは電線が空欄になります。');
+    if(!isBlank(D.main_breaker_model)){
+      var b=breakerSpec(D.main_breaker_model),c=mainConstraints(),diff=[];
+      if(b&&c.type&&c.type!==b.type)diff.push('種別は'+b.type);
+      if(b&&c.maker&&c.maker!==b.maker)diff.push('メーカーは'+b.maker);
+      if(b&&c.rating!=null&&c.rating!==b.rating)diff.push('定格は'+b.rating+'A');
+      var modelPoles=polesOf(D.main_breaker_model);
+      if(c.poles&&modelPoles&&c.poles!==modelPoles)diff.push('型式は'+modelPoles+'極（電源種別は'+c.poles+'極）');
+      if(!b||!OPT.mainType.includes(b.type))add('dbset','db.main_breaker_model','warn','主幹型式','マスターの候補にない型式です。客先指定ならこのままで構いません。');
+      if(diff.length)add('dbset','db.main_breaker_model','warn','主幹型式','選択した型式と設定が異なります（'+diff.join('、')+'）。');
+    }
+    var kinds=[['secondary','br2','2次側']];if(D.has_primary===true)kinds.push(['primary','br1','1次側']);
+    kinds.forEach(function(kd){
+      var kind=kd[0],step=kd[1],any2=false;
+      for(var k=0;k<20;k++){
+        if(slotEmpty(kind,k))continue;any2=true;
+        var s=D[kind][k],p2='db.'+kind+'.'+k+'.',nm=kd[2]+'・'+(Math.floor(k/2)+1)+'段'+(k%2?'右':'左')+' ';
+        if(isBlank(s.breaker_type)){req(step,p2+'breaker_type',nm+'種別','種別を選んでください（空き枠はブランク）。');continue;}
+        if(s.breaker_type==='ブランク')continue;
+        req(step,p2+'load_name',nm+'名称','分岐の名称を入れてください。');
+        if(isBlank(s.load_capacity))req(step,p2+'load_capacity',nm+'容量','負荷容量を単位付きで入れてください（例: 1.5kW）。');
+        else if(!/^\d+(\.\d+)?(kW|kVA|VA|W|A)$/i.test(normText(s.load_capacity).replace(/\s+/g,'')))add(step,p2+'load_capacity','warn',nm+'容量','単位を付けてください（例: 1.5kW）。');
+        req(step,p2+'voltage',nm+'電圧','分岐電圧を選んでください。');
+        req(step,p2+'breaker_maker',nm+'メーカー','メーカーを選んでください。','三菱電機');
+        if(!isBlank(s.breaker_model)){
+          var voltageError=branchVoltageError(kind,k,s.breaker_model);
+          if(voltageError)add(step,p2+'breaker_model','error',nm+'指定型式',voltageError);
+          var spec=breakerSpec(s.breaker_model),list=modelList(s.breaker_type,s.breaker_maker);
+          if(!spec||(list.indexOf(spec.model)<0&&(s.breaker_maker||sd)))
+            add(step,p2+'breaker_model','warn',nm+'型式','マスターの候補にない型式です。客先指定ならこのままで構いません。');
+          if(!spec||spec.width==null||spec.terminal==null||(breakerShape(spec.type)==='協約形'&&spec.terminal2==null))
+            add(step,p2+'breaker_model','warn',nm+'寸法','寸法未登録のため幅・端子高さは確認できません。');
+        }
+        if(!isBlank(s.output_type)&&OPT.outs.indexOf(s.output_type)<0)add(step,p2+'output_type','error',nm+'出力種別','「'+s.output_type+'」は選択肢にありません（'+OPT.outs.join('・')+'）。取込がエラーになります。');
+        if(!isBlank(s.voltage)&&!isBlank(D.power_type)&&allowedVolts().indexOf(s.voltage)<0)
+          add(step,p2+'voltage','warn',nm+'電圧','電源種別'+D.power_type+'では、図面の電源表記が「'+PVLABEL[D.power_type]+'」になり、'+s.voltage+'とは合いません。取込は通りますが、電圧か電源種別を確認してください。');
+        var left=leftActive(kind,k);
+        if(left){
+          pairDifferences(left,s).forEach(function(diff){
+            add(step,p2+'breaker_model',diff[0],nm+'左右の組み合わせ',diff[1]);});
+          if(left.voltage&&s.voltage&&left.voltage!==s.voltage)
+            add(step,p2+'voltage','error',nm+'電圧','左は'+left.voltage+'、右は'+s.voltage+'です。1段の左右は同じ電圧にしてください（電圧が違うときは、片側をブランクにして段を分けます）。');}
+      }
+      if(!any2)add(step,'db.'+kind+'.0.breaker_type','todo',kd[2]+'の分岐','分岐がまだ1つも入力されていません。');
+    });
+    if(D.has_primary!==true){var pa=false;for(var q=0;q<20;q++)if(!slotEmpty('primary',q))pa=true;
+      if(pa)add('dbset','db.has_primary','warn','1次側の分岐','1次側の分岐の入力が残っていますが、「1次側あり」ではないため取り込みません。入力票のExcelなら、この状態は取込エラーです。');}
+  }
+  return L;
+}
+
+/* ---------- 保存・読み込み ---------- */
+function toExtPath(p){return p.replace(/^loads\.(\d+)\./,function(m,n){return 'loads['+(parseInt(n,10)+1)+'].';}).replace(/^db\.(secondary|primary)\.(\d+)\./,function(m,k,n){return 'db.'+k+'_branches['+(parseInt(n,10)+1)+'].';});}
+function fromExtPath(p){var m=p.match(/^loads\[(\d+)\]\.(\w+)$/);if(m)return 'loads.'+(parseInt(m[1],10)-1)+'.'+m[2];m=p.match(/^db\.(secondary|primary)_branches\[(\d+)\]\.(\w+)$/);if(m)return 'db.'+m[1]+'.'+(parseInt(m[2],10)-1)+'.'+m[3];return p;}
+function nv(v){return isBlank(v)?null:v;}
+function dbNameKept(){var d=S.db.panel_name;return !isBlank(d)&&String(d)!==String(isBlank(S.panel.panel_name)?'':S.panel.panel_name);}
+function toExport(){
+  var P=S.panel,D=S.db,o={schema:'controlcad-input-wizard',schema_version:1,app_version:'prototype-0.1',saved_at:new Date().toISOString(),panel:{},loads:[],db:{},unconfirmed:[]};
+  PANEL_KEYS.forEach(function(k){o.panel[k]=nv(P[k]);});
+  o.panel.db_enabled=P.panel_kind==='分電盤'?true:(P.panel_kind==='制御盤'?false:null);
+  var ctl=P.control_circuit_enabled===true;
+  S.loads.forEach(function(l,i){
+    if(loadEmpty(i))return;
+    var r={no:i+1};
+    LOAD_KEYS.forEach(function(k){var v=l[k];
+      if(k==='power_kw'){var n=normNum(v);v=isBlank(v)?null:(numOK(n)?parseFloat(n):String(v));}
+      else if(k==='dcr_enabled'&&l.circuit_type!=='インバータ')v=null;
+      else if((k==='control_enabled'||k==='control_voltage')&&!ctl)v=null;
+      r[k]=nv(v);});
+    o.loads.push(r);});
+  DB_KEYS.forEach(function(k){var v=D[k];
+    if(k==='main_breaker_rating'){var n=normNum(v);v=isBlank(v)?null:(/^\d+$/.test(n)?parseInt(n,10):String(v));}
+    if(k==='busbar_breaker_pitch')v=pitchNumber(v)??(normText(v)===''?null:v);
+    if(k==='main_cable_auto'&&S.panel.panel_kind==='分電盤')v=cableMode();
+    if(k==='use_shinohara_sb_bars'&&v==null&&hasCompactBranches())v=true;
+    if(k==='panel_name'&&!dbNameKept())v=S.panel.panel_name;
+    o.db[k]=nv(v);});
+  ['secondary','primary'].forEach(function(kind){var arr=[];
+    D[kind].forEach(function(s,i){if(slotEmpty(kind,i))return;
+      var r={no:i+1,stage:Math.floor(i/2)+1,side:i%2?'right':'left'};
+      SLOT_KEYS.forEach(function(k){r[k]=nv(k==='load_capacity'?halfWidth(s[k]).trim():s[k]);});arr.push(r);});
+    o.db[kind+'_branches']=arr;});
+  Object.keys(S.unconfirmed).forEach(function(p){if(S.unconfirmed[p])o.unconfirmed.push(toExtPath(p));});
+  o.standard_origin=[];
+  Object.keys(S.std).forEach(function(p){if(!S.std[p])return;var v=getp(p);if(isBlank(v))return;var m=p.match(/^loads\.(\d+)\./);if(m&&loadEmpty(+m[1]))return;m=p.match(/^db\.(secondary|primary)\.(\d+)\./);if(m&&slotEmpty(m[1],+m[2]))return;o.standard_origin.push(toExtPath(p));});
+  o.standard_origin.sort();
+  o.unconfirmed.sort();
+  return o;
+}
+function fromExport(o){
+  if(!o||typeof o!=='object'||o.schema!=='controlcad-input-wizard')throw new Error('このファイルは、入力ウィザードで保存したJSONではありません。');
+  if(typeof o.schema_version!=='number'||o.schema_version>1)throw new Error('新しい形式のファイルです。このウィザードでは開けません（schema_version '+o.schema_version+'）。');
+  var n=newState(),P=o.panel||{};
+  PANEL_KEYS.forEach(function(k){if(!(k in P))return;var v=P[k];
+    if(BOOLS[k])n.panel[k]=(v===true||v===false)?v:null;else n.panel[k]=isBlank(v)?'':String(v);});
+  if(!('standard_enabled' in P))n.panel.standard_enabled=true;
+  if(n.panel.panel_kind!=='制御盤'&&n.panel.panel_kind!=='分電盤')n.panel.panel_kind='';
+  var loads=Array.isArray(o.loads)?o.loads:[],max=0;
+  loads.forEach(function(r,idx){var no=(typeof r.no==='number'&&r.no>=1&&r.no<=20)?r.no:idx+1;if(no>20)return;max=Math.max(max,no);});
+  n.loads=[];for(var i=0;i<Math.max(1,max);i++)n.loads.push(blankLoad());
+  loads.forEach(function(r,idx){var no=(typeof r.no==='number'&&r.no>=1&&r.no<=20)?r.no:idx+1;if(no>20)return;var t=n.loads[no-1];
+    LOAD_KEYS.forEach(function(k){if(!(k in r))return;var v=r[k];if(BOOLS[k])t[k]=(v===true||v===false)?v:null;else t[k]=isBlank(v)?'':String(v);});});
+  var D=o.db||{};
+  if(!('main_cable_auto' in D))n.db.main_cable_auto='手動'; // 旧入力票の選定方法を維持
+  DB_KEYS.forEach(function(k){if(!(k in D))return;var v=D[k];if(BOOLS[k])n.db[k]=(v===true||v===false)?v:null;else n.db[k]=isBlank(v)?'':String(v);});
+  ['secondary','primary'].forEach(function(kind){var arr=Array.isArray(D[kind+'_branches'])?D[kind+'_branches']:[];
+    arr.forEach(function(r,idx){var no=(typeof r.no==='number'&&r.no>=1&&r.no<=20)?r.no:idx+1;if(no>20)return;var t=n.db[kind][no-1];
+      SLOT_KEYS.forEach(function(k){if(k in r)t[k]=isBlank(r[k])?'':k==='load_capacity'?halfWidth(String(r[k])).trim():String(r[k]);});});});
+  (Array.isArray(o.unconfirmed)?o.unconfirmed:[]).forEach(function(p){if(typeof p==='string')n.unconfirmed[fromExtPath(p)]=true;});
+  var keep=S;S=n;n.ui.stages2=Math.max(3,stageCount('secondary'));n.ui.stages1=Math.max(3,stageCount('primary'));
+  if(!('panel_kind' in P)){var anyLoad=false;for(var q=0;q<n.loads.length;q++)if(!loadEmpty(q))anyLoad=true;
+    if(n.panel.db_enabled===true&&!anyLoad)n.panel.panel_kind='分電盤';
+    else if(n.panel.db_enabled===true){n.panel.panel_kind='制御盤';n.ui.legacyNote='古い形式のファイルです。分電盤の入力は残してありますが、盤の種類を「制御盤」にしたため、いまは使われません。「案件・盤の基本」で盤の種類を選び直すと表示されます。';}
+    else if(n.panel.db_enabled===false)n.panel.panel_kind='制御盤';}
+  (Array.isArray(o.standard_origin)?o.standard_origin:[]).forEach(function(p){if(typeof p!=='string')return;var ip=fromExtPath(p);var v=getp(ip);if(!isBlank(v))n.std[ip]=true;});
+  S=keep;
+  return n;
+}
+var saveTimer=null,lastSaved=null;
+function persist(){
+  try{var ex=toExport();lastSaved=new Date();
+    ex.db.use_shinohara_sb_bars=S.db.use_shinohara_sb_bars;
+    localStorage.setItem(KEY,JSON.stringify({saved_at:ex.saved_at,data:ex,ui:{step:S.ui.step,visited:S.ui.visited}}));}catch(e){}
+  var el=document.getElementById('savestate');if(el)el.innerHTML='<i></i>自動保存しました（'+pad(lastSaved.getHours())+':'+pad(lastSaved.getMinutes())+'）';
+}
+function pad(n){return (n<10?'0':'')+n;}
+function schedSave(){var el=document.getElementById('savestate');if(el)el.innerHTML='<i style="background:#c9d0e0"></i>保存中…';clearTimeout(saveTimer);saveTimer=setTimeout(persist,350);}
+function tryRestore(){
+  try{var raw=localStorage.getItem(KEY);if(!raw)return false;var j=JSON.parse(raw);var n=fromExport(j.data);
+    S=n;if(j.ui){var ids=STEPS.map(function(s){return s.id;});if(ids.indexOf(j.ui.step)>=0)S.ui.step=j.ui.step;if(j.ui.visited)S.ui.visited=j.ui.visited;}
+    return j.saved_at||true;}catch(e){return false;}
+}
+function loadSample(kind){
+  var n=newState(),dist=kind==='分電盤';
+  var l=function(o){var b=blankLoad();for(var k in o)b[k]=o[k];return b;};
+  if(!dist){
+    n.panel={panel_kind:'制御盤',case_no:'A-2612-014',panel_id:'動力制御盤',panel_name:'押出機 制御盤',standard_enabled:true,voltage:'200V',frequency:'50Hz',transformer_enabled:true,transformer_secondary:'100V',control_circuit_enabled:true,db_enabled:false,power_source:''};
+    n.loads=[
+     l({load_name:'押出機 主モーター',power_kw:'15',circuit_type:'インバータ',dcr_enabled:true,am_enabled:true,control_enabled:true}),
+     l({load_name:'冷却ファン',power_kw:'0.75',circuit_type:'直入れ',control_enabled:true,control_voltage:'AC200V'}),
+     l({load_name:'集塵ブロア',power_kw:'5.5',circuit_type:'スターデルタ',maker:'富士電機',breaker_code:'ELB-S',cable_type:'IV'}),
+     l({power_kw:'2.2',circuit_type:'直入れ'}),
+     l({load_name:'搬送コンベア',power_kw:'',circuit_type:''})];
+    n.unconfirmed['loads.4.circuit_type']=true;
+    return n;
+  }
+  n.panel={panel_kind:'分電盤',case_no:'A-2612-021',panel_id:'分電盤',panel_name:'事務所 照明分電盤',standard_enabled:true,voltage:'',frequency:'',transformer_enabled:null,transformer_secondary:'',control_circuit_enabled:null,db_enabled:true,power_source:''};
+  n.loads=[blankLoad()];
+  Object.assign(n.db,{power_type:'1P3W',reception_type:'端子台',power_source_info:'動力盤 P-1',has_primary:true,main_breaker_type:'ELB',main_breaker_rating:'100'});
+  var s=function(kd,i,o){var b=blankSlot();for(var k in o)b[k]=o[k];n.db[kd][i]=b;};
+  s('secondary',0,{load_name:'照明1',load_capacity:'1.5kW',voltage:'AC100V',breaker_type:'MCB',breaker_model:'NF63-SV 2P50AF15AT'});
+  s('secondary',1,{load_name:'照明2',load_capacity:'1.0kW',voltage:'AC100V',breaker_type:'MCB',breaker_model:'NF63-SV 2P50AF20AT'});
+  s('secondary',2,{load_name:'コンセント',load_capacity:'2kW',voltage:'AC100V',breaker_type:'MCB',breaker_maker:'三菱電機'});
+  s('secondary',3,{breaker_type:'ブランク'});
+  s('primary',0,{load_name:'動力盤送り',load_capacity:'5kW',voltage:'AC200V',breaker_type:'MCB',breaker_model:MODELS['MCB|三菱電機'][14]});
+  s('primary',1,{breaker_type:'ブランク'});
+  n.unconfirmed['db.secondary.2.breaker_model']=true;
+  n.ui.stages2=3;n.ui.stages1=3;
+  return n;
+}
+
+
+/* ================= 画面 ================= */
+var IC={
+ panel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h3M8 12h3M8 16h3M14 8h2M14 12h2M14 16h2"/></svg>',
+ dist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h3.5M12.5 11H16M8 15h3.5M12.5 15H16M8 18h8"/></svg>',
+ sun:'<svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+ moon:'<svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+ logo:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+ trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg>',
+ copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>',
+ up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M4 21h16"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+ arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>'
+};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function activeSteps(){var db=S.panel.panel_kind==='分電盤';return STEPS.filter(function(x){if(x.id==='loads')return !db;if(x.id==='dbset'||x.id==='br2'||x.id==='pitch')return db;if(x.id==='br1')return db&&S.db.has_primary===true;return true;});}
+function stepIndex(id){var a=activeSteps();for(var i=0;i<a.length;i++)if(a[i].id===id)return i;return -1;}
+var ISS=[];
+function pathIssues(prefix,exact){return ISS.filter(function(it){return it.path===prefix||(!exact&&it.path.indexOf(prefix+'.')===0);});}
+function visible(it){
+  if(it.soft)return !!(S.ui.attempt[it.step]||S.ui.touched[it.path]);
+  if(it.level==='error'||it.level==='warn')return true;
+  if(it.level==='todo')return !!(S.ui.attempt[it.step]||S.ui.touched[it.path]);
+  if(it.level==='std')return it.inl;
+  return false;}
+
+/* --- 部品 --- */
+function fld(o){
+  var sd=S.std[o.path];
+  return '<div class="field'+(o.cls?' '+o.cls:'')+(sd?' is-std':'')+'" data-field="'+o.path+'"><div class="flabel"><label id="l-'+o.path+'" for="i-'+o.path+'">'+esc(o.label)+'</label>'+
+   (o.req?'<span class="tag req">必須</span>':(o.opt?'<span class="tag">任意</span>':''))+(sd?'<span class="tag std" title="標準設定で入れた値です。書き換えると普通の値になります。">標準</span>':'')+(o.extra||'')+'</div>'+
+   (o.hint?'<div class="hint">'+o.hint+'</div>':'')+o.ctl+'<div class="msg" data-msg="'+o.path+'"></div></div>';}
+function ctlText(p,o){o=o||{};var v=getp(p);
+  return '<input class="in" type="text" id="i-'+p+'" data-path="'+p+'" data-kind="text"'+(o.norm?' data-norm="'+o.norm+'"':'')+(o.mode?' inputmode="'+o.mode+'"':'')+(o.latin?' data-half-width="1" lang="en" autocapitalize="off" spellcheck="false"':'')+' autocomplete="off" value="'+esc(v)+'" placeholder="'+esc(o.ph||'')+'">';}
+function ctlChips(p,opts,o){o=o||{};var v=o.value===undefined?getp(p):o.value,unc=hasU(p);
+  var h='<div class="chips" role="radiogroup" aria-labelledby="l-'+p+'">';
+  opts.forEach(function(op){var on=!isBlank(v)&&v===op[0];
+    h+='<button type="button" class="chip'+(on?' on'+(S.std[p]?' std':''):'')+'" role="radio" aria-checked="'+on+'" data-act="chip" data-path="'+p+'" data-val="'+esc(JSON.stringify(op[0]))+'">'+esc(op[1])+'</button>';});
+  if(o.unconf!==false)h+='<button type="button" class="chip unconf'+(unc?' on':'')+'" role="radio" aria-checked="'+unc+'" data-act="chip" data-path="'+p+'" data-val="&quot;__u&quot;">未確認</button>';
+  return h+'</div>';}
+function ctlSelect(p,opts,ph,o){o=o||{};var v=getp(p),unc=hasU(p);var list=opts.slice();if(!isBlank(v)&&list.indexOf(v)<0)list.push(v);
+  var cls='in'+(isBlank(v)&&!unc?(o.stdph?' stdph':' ph'):'')+(S.std[p]?' isstd':'');
+  var h='<div class="sel"><select class="'+cls+'" id="i-'+p+'" data-path="'+p+'" data-kind="select"><option value="">'+esc(ph||'選択してください')+'</option>';
+  list.forEach(function(x){h+='<option value="'+esc(x)+'"'+(v===x?' selected':'')+'>'+esc(x)+'</option>';});
+  if(o.unconf!==false)h+='<option value="__u"'+(unc?' selected':'')+'>未確認</option>';
+  return h+'</select></div>';}
+function ctlCombo(p,ph,capacity){var v=getp(p);
+  return '<div class="combo"><input class="in" type="text" id="i-'+p+'" data-path="'+p+'" data-kind="text" data-combo="1"'+(capacity?' data-half-width="1" inputmode="decimal"':'')+' role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="list-'+p+'" autocomplete="off" value="'+esc(v)+'" placeholder="'+esc(hasU(p)?'未確認':ph||'')+'">'+
+   '<button type="button" class="combo-btn" tabindex="-1" data-act="combo-toggle" aria-label="候補を開く">▾</button><div class="combo-list" id="list-'+p+'" role="listbox" hidden></div></div>';}
+var YN=[[true,'あり'],[false,'なし']];
+var HN=[[true,'はい'],[false,'いいえ']];
+function kindCard(v,desc,icon){var on=S.panel.panel_kind===v;return '<button type="button" class="kind'+(on?' on':'')+'" role="radio" aria-checked="'+on+'" data-act="setkind" data-val="'+v+'"><span class="kicon">'+icon+'</span><span class="ktx"><b>'+v+'</b><small>'+desc+'</small></span><span class="kcheck">✓</span></button>';}
+function head(id,title,lead){var a=activeSteps(),i=stepIndex(id);
+  return '<div class="eyebrow">STEP '+(i+1)+' / '+a.length+'</div><h1 id="h1" tabindex="-1">'+esc(title)+'</h1><p class="lead">'+lead+'</p>';}
+
+/* --- 各ステップ --- */
+function hiddenData(){
+  var K=S.panel.panel_kind,note='';
+  if(K==='分電盤'){var a=false;S.loads.forEach(function(l,i){if(!loadEmpty(i))a=true;});if(a)note='負荷の入力が残っています。分電盤では使いませんが、削除はしていません（保存するJSONには残ります）。';
+    else if(!isBlank(S.panel.power_source))note='制御盤の「電源供給元」の入力が残っています。分電盤では使いません（分電盤は「電源情報」を使います）が、削除はしていません（保存するJSONには残ります）。';}
+  if(K==='制御盤'){var b=false;['secondary','primary'].forEach(function(kd){for(var k=0;k<20;k++)if(!slotEmpty(kd,k))b=true;});if(b||dbNameKept()||!isBlank(S.db.main_breaker_rating)||!isBlank(S.db.main_breaker_model)||!isBlank(S.db.reception_type)||!isBlank(S.db.power_source_info))note='分電盤の入力が残っています。制御盤では使いませんが、削除はしていません（保存するJSONには残ります）。';}
+  return note?'<div class="banner info"><div>'+esc(note)+'</div></div>':'';}
+function stepBasic(){
+  return head('basic','まず、盤の種類を選びます','制御盤と分電盤では、入力する内容が違います。選んだほうの画面だけを出します。')+
+   '<div class="card"><div class="field" data-field="panel.panel_kind"><div class="flabel"><label id="l-kind">盤の種類</label><span class="tag req">必須</span></div>'+
+   '<div class="hint">あとで変えても、入力済みの内容は消えません。</div><div class="kinds" role="radiogroup" aria-labelledby="l-kind">'+
+   kindCard('制御盤','モーターなどの負荷がある盤。電源・主幹と負荷を入力します。',IC.panel)+
+   kindCard('分電盤','照明・コンセントなどの分岐をまとめる盤。分電盤の設定と分岐を入力します（負荷の画面は出ません）。',IC.dist)+
+   '</div><div class="msg" data-msg="panel.panel_kind"></div></div></div>'+hiddenData()+
+   '<div class="card"><div class="grid">'+
+   fld({path:'panel.case_no',label:'案件番号',opt:1,hint:'社内の案件番号。00_表紙の案件番号に入ります。',ctl:ctlText('panel.case_no',{ph:'例: A-2612-014'})})+
+   fld({path:'panel.panel_id',label:'盤識別',req:1,hint:(S.panel.panel_kind==='分電盤'?'盤の種類が分電盤なので、「分電盤」が入ります。':S.panel.panel_kind==='制御盤'?'制御盤の種類から選びます。':'先に盤の種類を選ぶと、候補が絞られます。')+'盤を区別する名前で、あとで同じ盤を再取込するときの目印になります。',ctl:ctlChips('panel.panel_id',panelIdChoices())})+
+   fld({path:'panel.panel_name',label:'盤名称',opt:1,cls:'span2',hint:'図面に出る盤の名前。空欄でも進めますが、確認事項に残ります。',ctl:ctlText('panel.panel_name',{ph:'例: 押出機 制御盤'})})+
+   '</div></div>';}
+function stepStandard(){
+  var on=std(),isDb=S.panel.panel_kind==='分電盤';
+  var fills=isDb?'<dt>電圧</dt><dd>200V</dd><dt>周波数</dt><dd>50Hz</dd><dt>分岐のメーカー</dt><dd>三菱電機</dd><dt>主幹のメーカー</dt><dd>三菱電機</dd>':
+    '<dt>電圧</dt><dd>200V</dd><dt>周波数</dt><dd>50Hz</dd><dt>メーカー（負荷）</dt><dd>三菱電機</dd><dt>遮断器タイプ</dt><dd>MCB-S</dd><dt>電線種</dt><dd>IV</dd>';
+  var nots=isDb?'<li>分電盤の主幹（種別・定格）</li><li>分岐の名称・容量・電圧・種別・型式</li><li>1次側あり・電源種別・受電方法・電源情報</li>':
+    '<li>負荷の容量・始動方式</li><li>インバータ用DCRのあり・なし</li><li>変圧器・二次電圧、制御電圧</li><li>電源供給元</li>';
+  return head('standard','標準設定を使いますか？','「はい」にすると、空欄の項目に会社の標準を最初から入れておきます（「標準」の印が付きます）。書き換えると普通の値になり、「いいえ」に戻すと、書き換えていない標準の値だけが消えます。')+
+   '<div class="card"><div class="field" data-field="panel.standard_enabled"><div class="flabel"><label id="l-panel.standard_enabled">標準設定を適用</label></div>'+
+   '<div class="hint">迷ったら「はい」。取込のときに空欄を標準で補う動きと同じ値です。</div>'+ctlChips('panel.standard_enabled',HN,{unconf:false})+'</div></div>'+
+   '<div class="two"><div class="card" style="opacity:'+(on?1:.55)+'"><h2>標準で入れておく値</h2><p class="sub">各画面の空欄に最初から入ります。いつでも書き換えられます。</p>'+
+   '<dl class="kv">'+fills+'</dl>'+(isDb?'':'<p class="sub" style="margin:12px 0 0">電線種は、選定したIVが60sq以上のときMLFCに切り替わります（取込・選定のときに判定）。</p>')+'</div>'+
+   '<div class="card"><h2>標準では補わない項目</h2><p class="sub">推測せず、必ず入力するか「未確認」にします。</p>'+
+   '<ul class="plain">'+nots+'</ul></div></div>';}
+function stepPower(){
+  var P=S.panel,ev=effVoltage(),secs=SEC[ev]||[],isDb=P.panel_kind==='分電盤';
+  if(isDb)return head('power','電源の条件を選びます','盤全体の電圧と周波数を決めます。分岐ごとの電圧（AC100V・AC200V）は、分岐の画面で選びます。')+'<div class="card"><div class="grid">'+
+   fld({path:'panel.voltage',label:'電圧',req:1,hint:'盤の主回路の電圧。',ctl:ctlChips('panel.voltage',[['200V','200V'],['400V','400V']])})+
+   fld({path:'panel.frequency',label:'周波数',req:1,hint:'電源の周波数。',ctl:ctlChips('panel.frequency',[['50Hz','50Hz'],['60Hz','60Hz']])})+
+   '</div></div><div class="banner info"><div>変圧器・操作回路は、制御盤の入力です。分電盤の主幹は、次の「分電盤の設定」で入力します。</div></div>';
+  var h=head('power','電源と制御の条件を選びます','盤の電圧と周波数、変圧器、操作回路の有無を決めます。')+'<div class="card"><div class="grid">'+
+   fld({path:'panel.voltage',label:'電圧',req:1,hint:'盤の主回路の電圧。',ctl:ctlChips('panel.voltage',[['200V','200V'],['400V','400V']])})+
+   fld({path:'panel.frequency',label:'周波数',req:1,hint:'電源の周波数。',ctl:ctlChips('panel.frequency',[['50Hz','50Hz'],['60Hz','60Hz']])})+
+   fld({path:'panel.power_source',label:'電源供給元',opt:1,hint:'図面の電源表示に出る、電源の供給元の名前。自由入力です（選択肢はありません）。空欄のときは図面に「＊＊＊＊」と出ます。',ctl:ctlText('panel.power_source',{ph:'例: 受電盤 MCC-1'})})+
+   fld({path:'panel.transformer_enabled',label:'変圧器を使う',opt:1,hint:'制御用などに電圧を下げる変圧器があるか。',ctl:ctlChips('panel.transformer_enabled',YN)});
+  if(P.transformer_enabled===true){
+    h+=fld({path:'panel.transformer_secondary',label:'変圧器の二次電圧',req:1,hint:secs.length?'盤が'+ev+'のとき選べる電圧です。操作回路の制御電圧の既定になります。':'先に「電圧」を選ぶと候補が出ます。',
+      ctl:ctlChips('panel.transformer_secondary',secs.map(function(x){return [x,x];}))});}
+  h+=fld({path:'panel.control_circuit_enabled',label:'操作回路を使う',opt:1,hint:'「あり」にすると、負荷ごとの操作回路・制御電圧の欄が出ます。',ctl:ctlChips('panel.control_circuit_enabled',YN)});
+  h+='</div></div><div class="banner info"><div><b>主幹遮断器・銅バー・受電電線はここでは入力しません</b>盤の電圧と負荷の内容から、設計側（CADアプリ）で自動選定します。</div></div>';
+  return h;}
+function loadCard(i){
+  var L=S.loads[i],p='loads.'+i+'.',sd=std(),ctl=S.panel.control_circuit_enabled===true,inv=L.circuit_type==='インバータ';
+  var more=[ 
+    fld({path:p+'maker',label:'メーカー',hint:sd?'標準の値を入れてあります。変えられます。':'選んでください。',ctl:ctlSelect(p+'maker',OPT.makers,sd?'標準に戻す':'選択してください',{stdph:sd})}),
+    fld({path:p+'breaker_code',label:'遮断器タイプ',hint:sd?'標準の値を入れてあります。変えられます。':'選んでください。',ctl:ctlSelect(p+'breaker_code',OPT.breakers,sd?'標準に戻す':'選択してください',{stdph:sd})}),
+    fld({path:p+'cable_type',label:'電線種',hint:sd?'標準のIVを入れてあります。60sq以上は取込・選定のときMLFCに切り替わります。':'選んでください。',ctl:ctlSelect(p+'cable_type',OPT.cables,sd?'標準に戻す':'選択してください',{stdph:sd})}),
+    fld({path:p+'am_enabled',label:'電流計',opt:1,hint:'電流計をつけるか。',ctl:ctlChips(p+'am_enabled',YN)})];
+  if(ctl){
+    more.push(fld({path:p+'control_enabled',label:'操作回路あり',opt:1,hint:'この負荷に操作回路をつけるか。',ctl:ctlChips(p+'control_enabled',YN)}));
+    more.push(fld({path:p+'control_voltage',label:'制御電圧の指定',opt:1,hint:'既定と違うときだけ選びます。'+(S.panel.transformer_enabled===true&&S.panel.transformer_secondary?'既定は AC'+S.panel.transformer_secondary+'。':''),ctl:ctlSelect(p+'control_voltage',OPT.ctlv,'既定のまま',{unconf:false})}));}
+  more.push(fld({path:p+'remarks',label:'備考',opt:1,cls:'span2',hint:'メモ用。取込の記録に残ります。',ctl:ctlText(p+'remarks',{ph:''})}));
+  var openDef=!sd||(!isBlank(L.maker)&&!S.std[p+'maker'])||(!isBlank(L.breaker_code)&&!S.std[p+'breaker_code'])||(!isBlank(L.cable_type)&&!S.std[p+'cable_type'])||!isBlank(L.am_enabled)||!isBlank(L.remarks)||(ctl&&(!isBlank(L.control_enabled)||!isBlank(L.control_voltage)));
+  var op=S.ui.open&&S.ui.open[p]!==undefined?S.ui.open[p]:openDef;
+  return '<article class="lc" data-card="'+i+'"><div class="lc-head"><div class="lc-no">'+(i+1)+'</div><div class="lc-title" data-live="loads.'+i+'.title"></div><div class="lc-kw" data-live="loads.'+i+'.kw"></div><span data-rowstat="'+i+'"></span>'+
+   '<div class="lc-sp"><button type="button" class="iconbtn" data-act="dupload" data-i="'+i+'" title="この行を複製" aria-label="複製">'+IC.copy+'</button><button type="button" class="iconbtn del" data-act="delload" data-i="'+i+'" title="この行を削除" aria-label="削除">'+IC.trash+'</button></div></div>'+
+   '<div class="lc-body"><div class="msg" data-msg="loads.'+i+'"></div><div class="grid" style="margin-top:6px">'+
+   fld({path:p+'load_name',label:'負荷名称',req:1,cls:'span2',hint:'図面に出る名前（例: 押出機 主モーター）。',ctl:ctlText(p+'load_name',{ph:'例: 冷却ファン'})})+
+   fld({path:p+'power_kw',label:'容量 kW',req:1,hint:'電圧・始動方式・メーカーで候補が絞られます。推測はしません。',ctl:ctlCombo(p+'power_kw','例: 5.5',true)})+
+   fld({path:p+'circuit_type',label:'始動方式',req:1,hint:'モーターの始動のしかた。',ctl:ctlChips(p+'circuit_type',OPT.circuits.map(function(x){return [x,x];}))})+
+   (inv?fld({path:p+'dcr_enabled',label:'INV用DCR',req:1,cls:'span2',hint:'インバータ用の直流リアクトルをつけるか。未選択だと「なし」の機器で選定されます。',ctl:ctlChips(p+'dcr_enabled',YN)}):'')+
+   '</div><details class="more" data-open-key="'+p+'"'+(op?' open':'')+'><summary>'+(sd?'メーカー・遮断器・電線・その他（標準の値を入れてあります）':'メーカー・遮断器・電線・その他')+'</summary><div class="grid">'+more.join('')+'</div></details></div></article>';}
+function stepLoads(){
+  var ctl=S.panel.control_circuit_enabled===true,h=head('loads','負荷を入力します','モーターなどの負荷を1行ずつ。最大20行です。容量だけの行も取り込めますが、名称は必ず入れてください。');
+  if(!ctl)h+='<div class="banner info"><div>操作回路を使わない設定のため、操作回路・制御電圧の欄は出していません。（「電源・主幹」で変更できます）</div></div>';
+  h+='<div class="addrow"><div class="sumbar" data-live="loads.sum"></div></div>';
+  if(!S.loads.length)h+='<div class="empty"><p>まだ負荷がありません。</p></div>';
+  for(var i=0;i<S.loads.length;i++)h+=loadCard(i);
+  h+='<div class="addrow"><button type="button" class="btn" data-act="addload"'+(S.loads.length>=20?' disabled':'')+'>'+IC.plus+'<span>負荷を追加</span></button><span class="hint" style="margin:0">'+S.loads.length+' / 20 行</span></div>';
+  return h;}
+function cableMode(){return S.db.main_cable_auto||'手動';}
+function stepDbSet(){
+  var sd=std();
+  return head('dbset','分電盤の設定','電源の種類・受電のしかたと、主幹遮断器を決めます。名称は最初の画面の「盤名称」を使います。分岐は次の画面です。')+
+   '<div class="card"><div class="grid">'+
+   fld({path:'db.power_type',label:'電源種別',req:1,hint:'3P3W・1P3W・1P2Wから選びます。',ctl:ctlChips('db.power_type',OPT.power.map(function(x){return [x,x];}))})+
+   fld({path:'db.reception_type',label:'受電方法',opt:1,hint:'主幹の電源側のつなぎ方。選ばないときは端子台として扱われます。「分岐バー」にすると、図面の受電部が分岐バーになります。',ctl:ctlChips('db.reception_type',OPT.reception.map(function(x){return [x,x];}))})+
+   fld({path:'db.power_source_info',label:'電源情報',opt:1,cls:'span2',hint:'図面の電源情報の枠に「○○より」と出る、給電元の名前。自由入力です（選択肢はありません）。空欄なら、枠だけが出ます。',ctl:ctlText('db.power_source_info',{ph:'例: 動力盤 P-1'})})+
+   fld({path:'db.has_primary',label:'1次側あり',req:1,hint:'主幹の電源側にも分岐遮断器の表が必要なときだけ「あり」。「あり」にすると1次側の画面が増えます。',ctl:ctlChips('db.has_primary',YN)})+
+   fld({path:'db.main_breaker_type',label:'主幹種別',req:1,hint:'MCB（配線用）かELB（漏電）。',ctl:ctlChips('db.main_breaker_type',OPT.mainType.map(function(x){return [x,x];}))})+
+   fld({path:'db.main_breaker_maker',label:'主幹メーカー',opt:1,hint:sd?'標準の値を入れてあります。変えられます。':'空欄でも構いません。標準設定を「はい」にすると三菱電機が入ります。',ctl:ctlSelect('db.main_breaker_maker',OPT.makers,sd?'標準に戻す':'指定なし',{stdph:sd})})+
+   fld({path:'db.main_breaker_rating',label:'主幹定格（A）',req:1,hint:'定格電流を整数で。単位は付けません。',ctl:ctlText('db.main_breaker_rating',{ph:'例: 100',mode:'numeric',norm:'num'})})+
+   fld({path:'db.main_breaker_model',label:'主幹型式',opt:1,cls:'span2',hint:'種別・メーカー・定格・電源種別で候補を絞ります。型式が先に決まっていれば、空欄の種別と定格を補います。',ctl:ctlCombo('db.main_breaker_model','例: NV63、2P 30')})+
+   fld({path:'db.main_cable_auto',label:'主幹電線',cls:'span2',hint:'自動を選ぶと、取込時に主幹型式のATと分電盤の許容電流表から候補を入れます。サイズはアプリで変更できます。',
+     ctl:ctlChips('db.main_cable_auto',[['手動','手動'],['MLFC','自動（MLFC）'],['IV','自動（IV）']],{value:cableMode(),unconf:false})})+
+   '</div></div><div class="banner info"><div>母線サイズの指定や母線の寸法調整は、取込後にアプリで行います。</div></div>';}
+function stepPitch(){
+  var compact=hasCompactBranches(),sb=S.db.use_shinohara_sb_bars,pitches=compact?COMPACT_PITCHES:['300'];
+  return head('pitch','分岐遮断器の配置間隔を設定します',
+    '協約形・一般形ともに、盤全体で同じ間隔を使います。')+
+   '<div class="card" data-branch-pitch><div class="grid">'+
+   fld({path:'db.busbar_breaker_pitch',label:'分岐遮断器の配置間隔（mm）',
+     hint:'左右の芯々寸法です。候補を選ぶか、寸法を手入力してください。'+(compact?'':'空欄の場合はアプリの設定を使います。'),
+     ctl:ctlChips('db.busbar_breaker_pitch',pitches.map(function(v){return [v,v+' mm'];}),{unconf:false})+
+       ctlText('db.busbar_breaker_pitch',{mode:'decimal',norm:'text',ph:'寸法を手入力'})})+
+   (compact||sb!==null?fld({path:'db.use_shinohara_sb_bars',label:'協約形の渡りバー',
+     hint:S.db.power_type==='3P3W'&&(sb??compact)?'三相3線式は社内仕様で単相100Vと同じバー配置を使います。分岐電圧はAC200Vです。':'篠原SBを標準で使用します。必要に応じて従来方式に切り替えられます。',
+     ctl:ctlChips('db.use_shinohara_sb_bars',[[true,'篠原SB'],[false,'従来方式']],{value:sb??compact,unconf:false})}):'')+
+   '</div></div>';
+}
+function slotHtml(kind,k){
+  var p='db.'+kind+'.'+k+'.',s=S.db[kind][k],sd=std(),blank=s.breaker_type==='ブランク',right=k%2===1;
+  var h='<div class="slot"><div class="slot-h"><span class="side-tag">'+(right?'右':'左')+'</span></div><div class="grid">';
+  h+=fld({path:p+'breaker_type',label:'遮断器の種別',hint:'空き枠は「ブランク」。',cls:'span2',ctl:ctlSelect(p+'breaker_type',OPT.brType,'選択してください')});
+  if(blank){h+='<div class="span2 blankslot">空き枠です。この段の入力はここまでです。</div>';}
+  else{
+    h+=fld({path:p+'load_name',label:'分岐の名称',cls:'span2',hint:'例: 照明1',ctl:ctlText(p+'load_name',{ph:'例: 照明1'})});
+    h+=fld({path:p+'load_capacity',label:'負荷容量',hint:'単位付きで入力します。全角英数字は半角に変換されます。',ctl:ctlText(p+'load_capacity',{ph:'例: 1.5kW',norm:'text',latin:true})});
+    var cv='';if(right){var lf=S.db[kind][k-1];if(lf.voltage&&lf.voltage!==s.voltage&&lf.breaker_type!=='ブランク')cv='<button type="button" class="linkbtn" data-act="copyvolt" data-kind="'+kind+'" data-k="'+k+'">左と同じにする</button>';}
+    var la=leftActive(kind,k),pt=S.db.power_type,vh=(right&&la&&!isBlank(la.voltage))?'左と同じ電圧（'+la.voltage+'）だけ選べます。電圧を変えるときは、片側を「ブランク」にして段を分けます。':(pt==='3P3W'?'電源種別が3P3Wなので、AC200Vだけ選べます。':pt==='1P2W'?'電源種別が1P2Wなので、AC100Vだけ選べます。':'100V系はAC100V、200V系はAC200V。');
+    h+=fld({path:p+'voltage',label:'分岐電圧',hint:vh,extra:cv,ctl:ctlSelect(p+'voltage',slotVolts(kind,k),'選択してください')});
+    h+=fld({path:p+'breaker_maker',label:'メーカー',hint:sd?'標準の三菱電機が入っています。変えられます。':'選んでください。',ctl:ctlSelect(p+'breaker_maker',OPT.makers,sd?(S.std[p+'breaker_maker']?'標準に戻す':'三菱電機（標準）'):'選択してください',{stdph:sd})});
+    var mh=right?'左と同じ形状の候補を表示します。左の型式を選ぶと、極数・幅・端子ピッチ・端子高さでも絞ります。':'型式の一部を入力して候補を探せます。';
+    h+=fld({path:p+'breaker_model',label:'指定型式',opt:1,cls:'span2',hint:mh,ctl:ctlCombo(p+'breaker_model','例: NV63、2P 30')});
+    h+=fld({path:p+'output_type',label:'出力種別',opt:1,hint:'外部送り・電源送りなど。',ctl:ctlSelect(p+'output_type',OPT.outs,'指定なし',{unconf:false})});
+    h+=fld({path:p+'remarks',label:'備考',opt:1,hint:'メモ用。',ctl:ctlText(p+'remarks',{})});}
+  return h+'</div></div>';}
+function stepBranch(kind){
+  var n=stageCount(kind),lab=kind==='secondary'?'2次側':'1次側',id=kind==='secondary'?'br2':'br1';
+  var h=head(id,'分岐遮断器（'+lab+'）を入力します','空き枠は「ブランク」にします。左右は同じ形状・電圧・極数にそろえ、協約形と通常形は段を分けます。');
+  for(var s=0;s<n;s++)h+='<section class="stg"><div class="stg-head">'+(s+1)+'段目</div><div class="stg-body">'+slotHtml(kind,s*2)+slotHtml(kind,s*2+1)+'</div></section>';
+  h+='<div class="addrow"><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" data-act="addstage" data-kind="'+kind+'"'+(n>=10?' disabled':'')+'>'+IC.plus+'<span>段を追加</span></button>'+
+   '<button type="button" class="btn ghost danger" data-act="delstage" data-kind="'+kind+'"'+(n<=1?' disabled':'')+'>最後の段を削除</button></div><span class="hint" style="margin:0">'+n+' / 10 段</span></div>';
+  return h;}
+
+/* --- 確認画面 --- */
+function cv(path,o){
+  o=o||{};var v=getp(path),errs=ISS.some(function(it){return it.path===path&&it.level==='error';});
+  var st='ok',h;
+  if(!isBlank(v)){var fv=o.fmt?o.fmt(v):esc(typeof v==='boolean'?(v?'あり':'なし'):v);if(S.std[path]){h='<span class="std">'+fv+'<em>標準</em></span>';st=errs?'err':'std';}else{h=fv;if(errs)st='err';}}
+  else if(hasU(path)){h='<span class="badge unc">未確認</span>';st='unc';}
+  else if(o.std&&std()){h='<span class="std">'+esc(o.std)+'<em>標準で補います</em></span>';st='std';}
+  else if(o.opt){h='<span class="badge opt">未入力（任意）</span>';st='opt';}
+  else{h='<span class="badge todo">未回答</span>';st='todo';}
+  return {h:h,s:st};}
+function rowCls(states){return states.indexOf('err')>=0?'hl-err':states.indexOf('todo')>=0?'hl':states.indexOf('unc')>=0?'hl-unc':'';}
+function issueList(prefix){
+  var l=ISS.filter(function(it){return (it.path===prefix||it.path.indexOf(prefix+'.')===0)&&(it.level==='warn'||it.level==='error');});
+  if(!l.length)return '';return '<ul class="iss">'+l.map(function(it){return '<li class="'+(it.level==='error'?'e':'')+'">'+lvTag(it)+esc(it.text)+'</li>';}).join('')+'</ul>';}
+function editBtn(step,path){return '<button type="button" class="btn sm ghost" data-act="goto" data-step="'+step+'" data-path="'+(path||'')+'">直す</button>';}
+function kvRow(label,path,step,o){var c=cv(path,o);return '<tr class="'+rowCls([c.s])+'"><th scope="row">'+esc(label)+'</th><td>'+c.h+issueList(path)+'</td><td class="edit">'+editBtn(step,path)+'</td></tr>';}
+function secHead(title,step){return '<div class="rsec-h"><h2>'+esc(title)+'</h2>'+editBtn(step,'')+'</div>';}
+function loadsReview(){
+  var h='<div class="rsec">'+secHead('負荷','loads');var rows='',any=false;
+  S.loads.forEach(function(l,i){if(loadEmpty(i))return;any=true;var p='loads.'+i+'.';
+    var c=[cv(p+'load_name',{}),cv(p+'power_kw',{fmt:function(v){return esc(normNum(v))+' kW';}}),cv(p+'circuit_type',{}),cv(p+'maker',{std:'三菱電機'}),cv(p+'breaker_code',{std:'MCB-S'}),cv(p+'cable_type',{std:'IV'})];
+    var extra=[];if(l.circuit_type==='インバータ'){var d=cv(p+'dcr_enabled',{});extra.push('DCR '+d.h);c.push(d);}
+    if(l.am_enabled===true)extra.push('電流計あり');
+    if(S.panel.control_circuit_enabled===true&&l.control_enabled===true)extra.push('操作回路'+(l.control_voltage?' '+esc(l.control_voltage):''));
+    if(l.remarks)extra.push(esc(l.remarks));
+    var warn=issueList('loads.'+i);
+    rows+='<tr class="'+rowCls(c.map(function(x){return x.s;}))+'"><td data-l="No" class="num">'+(i+1)+'</td><td data-l="名称">'+c[0].h+'</td><td data-l="容量" class="num">'+c[1].h+'</td><td data-l="始動方式">'+c[2].h+'</td><td data-l="メーカー">'+c[3].h+'</td><td data-l="遮断器">'+c[4].h+'</td><td data-l="電線">'+c[5].h+'</td><td data-l="その他">'+(extra.join('<br>')||'<span class="badge opt">—</span>')+warn+'</td></tr>';});
+  if(!any)return h+'<div class="empty">負荷が1件も入力されていません。</div></div>';
+  return h+'<table class="rtab resp"><thead><tr><th>No</th><th>名称</th><th>容量</th><th>始動方式</th><th>メーカー</th><th>遮断器</th><th>電線</th><th>その他</th></tr></thead><tbody>'+rows+'</tbody></table></div>';}
+function branchReview(kind){
+  var lab=kind==='secondary'?'2次側':'1次側',step=kind==='secondary'?'br2':'br1',rows='',any=false;
+  for(var k=0;k<20;k++){if(slotEmpty(kind,k))continue;any=true;var s=S.db[kind][k],p='db.'+kind+'.'+k+'.';
+    var pos=(Math.floor(k/2)+1)+'段 '+(k%2?'右':'左');
+    if(s.breaker_type==='ブランク'){rows+='<tr><td data-l="位置" class="num">'+pos+'</td><td colspan="7" data-l="内容"><span class="badge std">ブランク（空き枠）</span></td></tr>';continue;}
+    var c=[cv(p+'load_name',{}),cv(p+'load_capacity',{}),cv(p+'voltage',{}),cv(p+'breaker_type',{}),cv(p+'breaker_maker',{std:'三菱電機'}),cv(p+'breaker_model',{opt:true}),cv(p+'output_type',{opt:true})];
+    rows+='<tr class="'+rowCls(c.map(function(x){return x.s;}))+'"><td data-l="位置" class="num">'+pos+'</td><td data-l="名称">'+c[0].h+'</td><td data-l="容量" class="num">'+c[1].h+'</td><td data-l="電圧">'+c[2].h+issueList(p+'voltage')+'</td><td data-l="種別">'+c[3].h+'</td><td data-l="メーカー">'+c[4].h+'</td><td data-l="型式">'+c[5].h+issueList(p+'breaker_model')+'</td><td data-l="出力">'+c[6].h+'</td></tr>';}
+  var h='<div class="rsec">'+secHead('分岐（'+lab+'）',step);
+  if(!any)return h+'<div class="empty">分岐が1つも入力されていません。</div></div>';
+  return h+'<table class="rtab resp"><thead><tr><th>位置</th><th>名称</th><th>容量</th><th>電圧</th><th>種別</th><th>メーカー</th><th>指定型式</th><th>出力</th></tr></thead><tbody>'+rows+'</tbody></table></div>';}
+function stepReview(){
+  var P=S.panel,D=S.db,isDb=P.panel_kind==='分電盤',cnt={todo:0,unconf:0,warn:0,error:0},seen={};
+  ISS.forEach(function(it){if(cnt[it.level]===undefined)return;var k=it.level+'|'+it.path;if(seen[k])return;seen[k]=1;cnt[it.level]++;});
+  var h=head('review','入力内容の確認','図面に使う言葉で一覧にしました。黄色は未回答、青みの行は未確認です。赤の「取込不可」は、アプリの取込が受け付けない内容。「注意」は、取込は通って取込メモに残るだけの内容です。「直す」でその画面へ戻れます。');
+  function stat(cls,n,l){return '<div class="stat '+cls+(n===0?' is-zero':'')+'"><b>'+n+'</b><span>'+l+'</span></div>';}
+  h+='<div class="stats">'+stat('is-todo',cnt.todo,'未回答')+stat('is-unc',cnt.unconf,'未確認')+stat('is-warn',cnt.warn,'注意（取込は通る）')+stat('is-err',cnt.error,'エラー（取込不可）')+'</div>';
+  h+='<div class="rsec">'+secHead('案件・盤','basic')+'<table class="rtab kvt"><tbody>'+kvRow('盤の種類','panel.panel_kind','basic')+kvRow('案件番号','panel.case_no','basic',{opt:true})+kvRow('盤識別','panel.panel_id','basic')+kvRow('盤名称','panel.panel_name','basic')+'</tbody></table></div>';
+  h+='<div class="rsec">'+secHead(isDb?'標準設定・電源':'標準設定・電源・主幹','power')+'<table class="rtab kvt"><tbody>'+
+   '<tr><th scope="row">標準設定を適用</th><td>'+(std()?'はい':'いいえ')+'</td><td class="edit">'+editBtn('standard','')+'</td></tr>'+
+   kvRow('電圧','panel.voltage','power',{std:'200V'})+kvRow('周波数','panel.frequency','power',{std:'50Hz'})+(isDb?'':kvRow('電源供給元','panel.power_source','power',{opt:true}))+
+   (isDb?'':kvRow('変圧器を使う','panel.transformer_enabled','power',{opt:true})+(P.transformer_enabled===true?kvRow('変圧器二次電圧','panel.transformer_secondary','power'):'')+kvRow('操作回路を使う','panel.control_circuit_enabled','power',{opt:true}))+
+   '</tbody></table></div>';
+  if(!isDb)h+=loadsReview();
+  if(isDb){
+    h+='<div class="rsec">'+secHead('分電盤の設定','dbset')+'<table class="rtab kvt"><tbody>'+kvRow('分電盤名称','panel.panel_name','basic',{opt:true})+kvRow('電源種別','db.power_type','dbset')+kvRow('受電方法','db.reception_type','dbset',{opt:true})+kvRow('電源情報','db.power_source_info','dbset',{opt:true})+kvRow('1次側あり','db.has_primary','dbset')+kvRow('主幹種別','db.main_breaker_type','dbset')+kvRow('主幹メーカー','db.main_breaker_maker','dbset',{opt:true})+kvRow('主幹定格','db.main_breaker_rating','dbset',{fmt:function(v){return esc(normNum(v))+' A';}})+kvRow('主幹型式','db.main_breaker_model','dbset',{opt:true})+'</tbody></table></div>';
+    h+='<div class="rsec"><table class="rtab kvt"><tbody>'+
+      '<tr><th scope="row">主幹電線</th><td>'+(cableMode()==='手動'?'手動':'自動（'+esc(cableMode())+'）')+'</td><td class="edit">'+editBtn('dbset','db.main_cable_auto')+'</td></tr>'+
+      kvRow('分岐遮断器の配置間隔','db.busbar_breaker_pitch','pitch',{opt:true,fmt:function(v){return esc(v)+' mm';}})+
+      (hasCompactBranches()||D.use_shinohara_sb_bars!==null?'<tr><th scope="row">協約形の渡りバー</th><td>'+((D.use_shinohara_sb_bars??hasCompactBranches())?'篠原SB':'従来方式')+issueList('db.use_shinohara_sb_bars')+'</td><td class="edit">'+editBtn('pitch','db.use_shinohara_sb_bars')+'</td></tr>':'')+
+      '</tbody></table></div>';
+    h+=branchReview('secondary');if(D.has_primary===true)h+=branchReview('primary');}
+  var pid=S.panel.panel_id;
+  if(!isBlank(pid)&&!hasU('panel.panel_id')&&!panelIdKnown(pid))h+='<div class="banner warn" id="panelid-note"><div><b>盤識別「'+esc(pid)+'」は選択肢の一覧にありません</b>読み込んだ値を消さずに残し、保存するJSONにもそのまま書き出します。一覧の値にするときは、「案件・盤の基本」で選び直してください。</div></div>';
+  else if(!isBlank(pid)&&!hasU('panel.panel_id')&&S.panel.panel_kind&&panelIdKindOf(pid)!==S.panel.panel_kind)h+='<div class="banner warn" id="panelid-note"><div><b>盤識別「'+esc(pid)+'」が、盤の種類「'+esc(S.panel.panel_kind)+'」と合いません</b>値は消さずに残しています。「案件・盤の基本」で盤識別か盤の種類を確認してください。</div></div>';
+  if(dbNameKept())h+='<div class="banner warn" id="dbname-note"><div><b>読み込んだファイルの分電盤名称が、盤名称と違います</b>ファイルの分電盤名称「'+esc(S.db.panel_name)+'」は消さずに残し、保存するJSONの db.panel_name にもそのまま書き出します。最初の画面の盤名称「'+esc(S.panel.panel_name||'（未入力）')+'」を使う場合は、下のボタンで残した名称を消せます。<div style="margin-top:8px"><button type="button" class="btn" data-act="dropdbname">盤名称を使う（残した名称を消す）</button></div></div></div>';
+  var hardN=ISS.filter(function(it){return it.level==='error'&&!it.soft;}).length,ok=hardN===0;
+  h+='<div class="card"><h2>'+(ok?'入力票を保存・取込':'エラーを直すと保存できます')+'</h2><p class="sub" style="margin-bottom:14px">'+(ok?(cnt.todo+cnt.unconf?'未回答・未確認が残っていても保存できます。あとで開いて続きを入力できます。':'すべて入力されています。'):'赤いエラーの項目を直してください。')+' EdgeやChromeでは、次回の保存時に前回選んだフォルダーが開きます。'+(ok&&cnt.error>0?' 赤い「取込不可」の項目が残っていますが、保存はできます（取込では直す必要があります）。':'')+'</p>'+
+   '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+   '<button type="button" class="btn primary" data-act="send-to-controlcad"'+(cnt.error?' disabled':'')+'>ControlCADへ渡す</button>'+
+   '<button type="button" class="btn" data-act="save"'+(ok?'':' disabled')+'>'+IC.down+'<span>保存先を選んでJSON保存</span></button><button type="button" class="btn" data-act="print">印刷用に表示</button></div>'+
+   '<div id="controlcad-bridge-status" class="hint" role="status"></div>'+
+   (cnt.error?'':'<textarea id="controlcad-handoff-json" hidden>'+esc(JSON.stringify(toExport()))+'</textarea>')+'</div>';
+  return h;}
+function stepHtml(id){
+  switch(id){case 'basic':return stepBasic();case 'standard':return stepStandard();case 'power':return stepPower();case 'loads':return stepLoads();    case 'dbset':return stepDbSet();case 'br2':return stepBranch('secondary');case 'br1':return stepBranch('primary');case 'pitch':return stepPitch();case 'review':return stepReview();}return '';}
+
+/* --- レイアウト --- */
+function stepperHtml(){
+  var a=activeSteps(),h='';
+  a.forEach(function(s,i){
+    var cls='',dot=String(i+1);
+    if(s.id===S.ui.step)cls='cur';
+    else if(S.ui.visited[s.id]){var si=ISS.filter(function(it){return it.step===s.id;});
+      if(si.some(function(it){return it.level==='error'&&!it.soft;})){cls='bad';dot='!';}
+      else if(si.some(function(it){return it.level==='todo'||it.level==='unconf'||it.level==='warn'||it.level==='error';})){cls='warn';dot='!';}
+      else{cls='done';dot='✓';}}
+    h+='<li class="'+cls+'"><button type="button" data-act="goto" data-step="'+s.id+'" data-path=""'+(cls==='cur'?' aria-current="step"':'')+'><span class="dot">'+dot+'</span><span class="tx"><b>'+esc(s.title)+'</b><small>'+esc(s.id==='power'&&S.panel.panel_kind==='分電盤'?'電圧・周波数':s.sub)+'</small></span></button></li>';});
+  return h;}
+function mobileHtml(){var a=activeSteps(),i=stepIndex(S.ui.step),s=a[i];
+  return '<div class="row"><b>'+esc(s.title)+'</b><span>'+(i+1)+' / '+a.length+'</span></div><div class="bar"><i style="width:'+Math.round((i+1)/a.length*100)+'%"></i></div>';}
+function navHtml(){var a=activeSteps(),i=stepIndex(S.ui.step);
+  var back=i>0?'<button type="button" class="btn" data-act="back">'+IC.back+'<span>戻る</span></button>':'<span></span>';
+  var next=i<a.length-1?'<button type="button" class="btn primary" data-act="next"><span>次へ：'+esc(a[i+1].title.replace('？',''))+'</span>'+IC.arrow+'</button>':'<span></span>';
+  return '<div class="in-nav">'+back+next+'</div>';}
+function layout(){
+  return '<div class="app"><aside class="side"><div class="brand"><div class="logo">'+IC.logo+'</div><div><b>入力ウィザード<span class="beta">試作</span></b><small>ControlCAD 共通入力票</small></div></div>'+
+   '<ol class="steps" id="steps" aria-label="入力の進み具合"></ol><div class="foot">入力した内容は、このPCのブラウザに自動で保存されます。保存したJSONを開けば続きから入力できます。</div></aside>'+
+   '<main class="main"><div class="mobilebar" id="mobilebar"></div>'+
+   '<div class="top"><div class="save-state" id="savestate"><i></i>自動保存</div>'+
+   '<button type="button" class="btn themebtn" id="themebtn" data-act="theme" title="ダークモードにする" aria-label="ダークモードにする">'+IC.sun+IC.moon+'</button><button type="button" class="btn" data-act="open">'+IC.up+'<span class="lbl">開く</span></button><button type="button" class="btn" data-act="save">'+IC.down+'<span class="lbl">保存</span></button>'+
+   '<div class="menu"><button type="button" class="btn" data-act="menu" aria-haspopup="true" aria-label="メニュー">'+IC.more+'</button><div class="pop" id="menupop" hidden><button type="button" data-act="sample">サンプル（制御盤）を入れてみる</button><button type="button" data-act="sample-db">サンプル（分電盤）を入れてみる</button><button type="button" data-act="reset">最初からやり直す</button></div></div></div>'+
+   '<div class="stage" id="stage"><section class="step" id="stepbody"></section></div></main></div><div class="nav" id="nav"></div><div class="toast" id="toast" role="status"></div>'+
+   '<input type="file" id="file" accept=".json,application/json" hidden><dialog id="dlg"></dialog>';}
+
+/* --- 描画・更新 --- */
+var app;
+function focusInfo(){var a=document.activeElement;if(!a||!a.getAttribute||!a.getAttribute('data-path'))return null;
+  var o={path:a.getAttribute('data-path'),val:a.getAttribute('data-val'),act:a.getAttribute('data-act')};if(a.selectionStart!=null&&a.tagName==='INPUT'){o.s=a.selectionStart;o.e=a.selectionEnd;}return o;}
+function restoreFocus(f){if(!f)return;var sel='[data-path="'+f.path+'"]'+(f.act==='chip'?'[data-act="chip"][data-val="'+f.val.replace(/"/g,'\\"')+'"]':'[data-kind]');
+  var el=null;try{el=document.querySelector(sel);}catch(e){}if(!el)return;try{el.focus({preventScroll:true});if(f.s!=null&&el.setSelectionRange)el.setSelectionRange(f.s,f.e);}catch(e){}}
+function render(opt){
+  opt=opt||{};applyStandard();ISS=issues();
+  var ids=activeSteps().map(function(s){return s.id;});if(ids.indexOf(S.ui.step)<0)S.ui.step='basic';
+  var y=window.scrollY,fi=opt.top?null:focusInfo();
+  if(!$('#stepbody')){app.innerHTML=layout();setTheme(curTheme(),false);}
+  closeCombo();
+  var sb=$('#stepbody');sb.innerHTML=stepHtml(S.ui.step);
+  if(opt.top||opt.anim){sb.classList.remove('step');void sb.offsetWidth;sb.classList.add('step');}
+  $('#nav').innerHTML=navHtml();
+  updateMessages();
+  if(opt.top){window.scrollTo(0,0);var h1=$('#h1');if(h1&&opt.focusHead)h1.focus({preventScroll:true});}else{window.scrollTo(0,y);restoreFocus(fi);}
+}
+function updateMessages(){
+  ISS=issues();
+  var pitchCard=$('[data-branch-pitch]');
+  if(pitchCard){
+    var pitch=pitchNumber(S.db.busbar_breaker_pitch);
+    $$('[data-act="chip"][data-path="db.busbar_breaker_pitch"]',pitchCard).forEach(function(button){
+      var selected=Number(JSON.parse(button.dataset.val))===pitch;
+      button.classList.toggle('on',selected);button.setAttribute('aria-checked',String(selected));
+    });
+  }
+  $$('[data-msg]').forEach(function(el){var p=el.getAttribute('data-msg'),h='';
+    ISS.forEach(function(it){if(it.path===p&&visible(it))h+='<div class="m m-'+it.level+'">'+lvTag(it)+esc(it.text)+'</div>';});
+    if(el.innerHTML!==h)el.innerHTML=h;});
+  $$('[data-rowstat]').forEach(function(el){var i=+el.getAttribute('data-rowstat'),h;
+    if(loadEmpty(i))h='<span class="pill">未入力</span>';
+    else{var l=ISS.filter(function(it){return it.path.indexOf('loads.'+i+'.')===0||it.path==='loads.'+i;});
+      var er=l.some(function(it){return it.level==='error';}),td=l.filter(function(it){return it.level==='todo';}),wn=l.some(function(it){return it.level==='warn';}),un=l.some(function(it){return it.level==='unconf';});
+      if(er)h='<span class="pill bad">要修正</span>';
+      else if(td.length)h='<span class="pill warn">不足: '+esc(td.map(function(it){return it.label.replace(/^負荷\d+\s*/,'');}).join('・'))+'</span>';
+      else if(wn)h='<span class="pill warn">要確認</span>';
+      else if(un)h='<span class="pill unc">未確認あり</span>';
+      else h='<span class="pill ok">入力OK</span>';}
+    if(el.innerHTML!==h)el.innerHTML=h;});
+  $$('[data-live]').forEach(function(el){var k=el.getAttribute('data-live'),m=k.match(/^loads\.(\d+)\.(title|kw)$/),h;
+    if(m){var l=S.loads[+m[1]];if(!l)return;
+      if(m[2]==='title'){var nm=l.load_name.trim();h=nm?esc(nm):'名称未入力';el.className='lc-title'+(nm?'':' dim');}
+      else{var kw=normNum(l.power_kw);h=kw&&numOK(kw)?esc(kw)+' kW':'';}}
+    else if(k==='loads.sum'){var n=0,sum=0;S.loads.forEach(function(l,i){if(!loadEmpty(i))n++;var kw=normNum(l.power_kw);if(numOK(kw))sum+=parseFloat(kw);});
+      h='<span>入力済み <b>'+n+'</b> 行</span><span>容量の合計 <b>'+(Math.round(sum*100)/100)+'</b> kW</span>';}
+    if(h!==undefined&&el.innerHTML!==h)el.innerHTML=h;});
+  var st=$('#steps');if(st)st.innerHTML=stepperHtml();
+  var mb=$('#mobilebar');if(mb)mb.innerHTML=mobileHtml();
+}
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show');},3200);}
+function dlg(title,msg,okLabel,cb,danger){
+  var d=$('#dlg');if(!d.showModal){if(!okLabel||confirm(title+'\n'+msg))cb&&cb();return;}
+  d.innerHTML='<div class="dlg"><h3>'+esc(title)+'</h3><p>'+esc(msg)+'</p><div class="acts">'+(okLabel?'<button class="btn" data-dlg="cancel">やめる</button><button class="btn primary" data-dlg="ok">'+esc(okLabel)+'</button>':'<button class="btn primary" data-dlg="cancel">閉じる</button>')+'</div></div>';
+  d._cb=cb;d.showModal();}
+function go(id,o){o=o||{};var cur=S.ui.step;S.ui.visited[cur]=true;S.ui.step=id;S.ui.attempt[cur]=S.ui.attempt[cur]||o.attempt;render({top:true,anim:true,focusHead:true});persist();
+  if(o.path){var el=document.querySelector('[data-path="'+o.path+'"][data-kind]')||document.querySelector('[data-path="'+o.path+'"]');if(el){setTimeout(function(){try{el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});}catch(e){}},60);}}}
+function nextStep(d){var a=activeSteps(),i=stepIndex(S.ui.step)+d;if(i<0||i>=a.length)return;
+  if(d>0){ISS=issues();var miss=ISS.filter(function(it){return it.step===S.ui.step&&(it.level==='todo');}).length;S.ui.attempt[S.ui.step]=true;if(miss)toast('未回答が'+miss+'件あります。あとで戻って直せます。');}
+  go(a[i].id);}
+
+/* --- 標準設定の入れ込み --- */
+function applyStandard(){
+  var on=std(),isDb=S.panel.panel_kind==='分電盤',T=[],ch=false;
+  T.push(['panel.voltage','200V',true],['panel.frequency','50Hz',true],['db.main_breaker_maker','三菱電機',isDb]);
+  S.loads.forEach(function(l,i){var w=!isDb;if(isDb)return;T.push(['loads.'+i+'.maker','三菱電機',w],['loads.'+i+'.breaker_code','MCB-S',w],['loads.'+i+'.cable_type','IV',w]);});
+  ['secondary','primary'].forEach(function(kd){for(var k=0;k<20;k++){var sl=S.db[kd][k];
+    var w=isDb&&(kd==='secondary'||S.db.has_primary===true)&&sl.breaker_type!=='ブランク';
+    if(!isDb)continue;T.push(['db.'+kd+'.'+k+'.breaker_maker','三菱電機',w]);}});
+  T.forEach(function(t){var p=t[0],v=getp(p);
+    if(on&&t[2]){if(isBlank(v)&&!hasU(p)){setp(p,t[1]);S.std[p]=true;ch=true;}}
+    else if(S.std[p]){if(getp(p)===t[1])setp(p,blankOf(p));delete S.std[p];ch=true;}});
+  Object.keys(S.std).forEach(function(p){if(!S.std[p]||isBlank(getp(p))){delete S.std[p];}});
+  return ch;}
+/* --- テーマ --- */
+var THEME_KEY='controlcad-input-wizard-theme';
+function curTheme(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';}
+function setTheme(t,save){document.documentElement.setAttribute('data-theme',t);if(save){try{localStorage.setItem(THEME_KEY,t);}catch(e){}}
+  var b=$('#themebtn');if(b){var m=t==='dark'?'ライトモードにする':'ダークモードにする';b.setAttribute('aria-label',m);b.title=m;}}
+/* --- 値の変更 --- */
+function clearU(prefix){Object.keys(S.unconfirmed).forEach(function(k){if(k.indexOf(prefix)===0)delete S.unconfirmed[k];});}
+function afterSet(p){
+  var k=lastKey(p),base=p.split('.').slice(0,-1).join('.');
+  if(k==='circuit_type'&&getp(p)!=='インバータ'){setp(base+'.dcr_enabled',null);delete S.unconfirmed[base+'.dcr_enabled'];}
+  if(k==='breaker_type'&&getp(p)==='ブランク'){SLOT_KEYS.forEach(function(f){if(f==='breaker_type')return;setp(base+'.'+f,'');delete S.unconfirmed[base+'.'+f];delete S.std[base+'.'+f];});}
+  if(p==='db.power_type'){var bad=0;['secondary','primary'].forEach(function(kd){for(var q=0;q<20;q++){var sv=S.db[kd][q];if(!slotEmpty(kd,q)&&sv.breaker_type!=='ブランク'&&!isBlank(sv.voltage)&&allowedVolts().indexOf(sv.voltage)<0)bad++;}});
+    if(bad)toast('電源種別を変えたため、電圧が合わない分岐が'+bad+'件あります。消さずに残し、確認事項に出しています。');}
+  if(p==='panel.voltage'||p==='panel.transformer_enabled'){var P=S.panel;if(P.transformer_enabled!==true||(SEC[effVoltage()]||[]).indexOf(P.transformer_secondary)<0){P.transformer_secondary='';}}
+  if(p==='panel.control_circuit_enabled'&&getp(p)!==true){S.loads.forEach(function(l,i){l.control_enabled=null;l.control_voltage='';delete S.unconfirmed['loads.'+i+'.control_enabled'];});}
+}
+function applyValue(p,raw){
+  delete S.std[p];
+  if(raw==='__u'){if(hasU(p)){delete S.unconfirmed[p];}else{setp(p,blankOf(p));S.unconfirmed[p]=true;}}
+  else if(raw===''||raw===null){setp(p,blankOf(p));delete S.unconfirmed[p];}
+  else{setp(p,raw);delete S.unconfirmed[p];}
+  S.ui.touched[p]=true;afterSet(p);}
+function shiftObj(obj,prefix,idx){var out={};Object.keys(obj).forEach(function(k){if(k.indexOf(prefix)!==0){out[k]=obj[k];return;}var m=k.slice(prefix.length).match(/^(\d+)(.*)$/);if(!m){out[k]=obj[k];return;}var n=+m[1];if(n===idx)return;out[prefix+(n>idx?n-1:n)+m[2]]=obj[k];});return out;}
+function removeLoad(i){S.loads.splice(i,1);S.unconfirmed=shiftObj(S.unconfirmed,'loads.',i);S.std=shiftObj(S.std,'loads.',i);S.ui.touched=shiftObj(S.ui.touched,'loads.',i);S.ui.open={};render();persist();}
+
+/* --- 候補リスト（コンボ） --- */
+var CB={input:null,idx:-1};
+function comboOpts(p){
+  if(p==='db.main_breaker_model')return {list:mainModels(),kw:false};
+  var m=p.split('.');
+  if(m[0]==='loads'&&m[2]==='power_kw')return {list:kwCand(+m[1]),kw:true};
+  return {list:slotModels(m[1],+m[2]),kw:false};
+}
+function closeCombo(){
+  if(CB.input){
+    $('.combo-list',CB.input.closest('.combo')).hidden=true;
+    CB.input.setAttribute('aria-expanded','false');
+    CB.input.removeAttribute('aria-activedescendant');
+  }
+  CB.input=null;CB.idx=-1;
+}
+function openCombo(input,showAll){
+  if(CB.input&&CB.input!==input)closeCombo();
+  var p=input.getAttribute('data-path'),o=comboOpts(p),q=normKey(input.value),all=o.list;
+  var terms=normText(input.value).toLowerCase().split(/\s+/).filter(Boolean),items=all;
+  if(q&&!showAll)items=all.filter(function(x){
+    return o.kw?normKey(x).indexOf(q)>=0:terms.every(function(term){return normKey(x).includes(term);});
+  });
+  var w=input.closest('.combo'),l=$('.combo-list',w),h='';
+  if(items.length&&all.length>12)h+='<div class="cnt">'+(items.length===all.length?'候補 '+all.length+'件':items.length+'件が一致（全'+all.length+'件）')+'</div>';
+  items.forEach(function(x,i){
+    var cur=normKey(x)===q;
+    h+='<div id="'+l.id+'-'+i+'" class="opt'+(cur?' cur':'')+'" role="option" aria-selected="'+cur+'" data-v="'+esc(x)+'">'+esc(x)+(o.kw?' kW':'')+'</div>';
+  });
+  if(!items.length)h+='<div class="opt none" role="status">候補にありません。そのまま入力できます。</div>';
+  if(o.kw)h+='<div class="opt unc" data-u="1">未確認にする</div>';
+  l.innerHTML=h;l.hidden=false;l.scrollTop=0;CB.input=input;CB.idx=-1;
+  input.removeAttribute('aria-activedescendant');
+  input.setAttribute('aria-expanded','true');
+}
+function pickCombo(v){
+  var input=CB.input;if(!input)return;
+  var p=input.getAttribute('data-path');closeCombo();input.value=v;applyValue(p,v);
+  if(p==='db.main_breaker_model'){
+    var b=breakerSpec(v),d=S.db;
+    if(isBlank(d.main_breaker_type))applyValue('db.main_breaker_type',b.type);
+    if(isBlank(d.main_breaker_rating))applyValue('db.main_breaker_rating',String(b.rating));
+    render();
+    input=document.getElementById('i-'+p);
+  }else updateMessages();
+  schedSave();input.focus();
+}
+function moveCombo(d){
+  if(!CB.input)return;
+  var opts=$$('.combo-list .opt[data-v]',CB.input.closest('.combo'));if(!opts.length)return;
+  CB.idx=CB.idx<0?(d>0?0:opts.length-1):(CB.idx+d+opts.length)%opts.length;
+  opts.forEach(function(o,i){o.classList.toggle('act',i===CB.idx);o.setAttribute('aria-selected',i===CB.idx);});
+  CB.input.setAttribute('aria-activedescendant',opts[CB.idx].id);
+  opts[CB.idx].scrollIntoView({block:'nearest'});
+}
+
+/* --- ファイル --- */
+var fileActionPending=false;
+function fileName(){function c(s){return String(s||'').replace(/[\\\/:*?"<>|\s]+/g,'_');}var P=S.panel;return '入力票_'+c(P.case_no||'案件未設定')+'_'+c(P.panel_id||'盤未設定')+'.json';}
+function downloadFallback(name,txt){
+  dlg('保存先を選べません','このブラウザーで保存先を選択できないため、ブラウザーの設定に従ってダウンロードします。','ダウンロード',function(){
+    var a=document.createElement('a'),url=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},500);
+  });
+}
+async function saveFile(){
+  if(fileActionPending)return;
+  if(issues().some(function(i){return i.level==='error'&&!i.soft;})){
+    toast('赤いエラーの項目を直してから保存してください。');return;
+  }
+  var name=fileName(),txt=JSON.stringify(toExport(),null,2);
+  persist();
+  if(typeof window.showSaveFilePicker!=='function'){downloadFallback(name,txt);return;}
+  fileActionPending=true;
+  try{
+    var handle=await window.showSaveFilePicker({id:'controlcad-input',suggestedName:name,excludeAcceptAllOption:true,
+      types:[{description:'ControlCAD 入力ウィザード JSON',accept:{'application/json':['.json']}}]});
+    var writer=await handle.createWritable();
+    try{await writer.write(txt);await writer.close();}
+    catch(e){try{await writer.abort();}catch(_){}throw e;}
+    toast('保存しました：'+handle.name);
+  }catch(e){
+    if(e.name==='SecurityError')downloadFallback(name,txt);
+    else if(e.name!=='AbortError')dlg('保存できませんでした',e.message,null);
+  }finally{fileActionPending=false;}
+}
+function loadText(txt,name){
+  try{var o=JSON.parse(txt);var n=fromExport(o);S=n;S.ui.step='basic';render({top:true,anim:true});persist();toast(n.ui.legacyNote?n.ui.legacyNote:'読み込みました：'+(name||'JSON'));}
+  catch(e){dlg('読み込めませんでした',e instanceof SyntaxError?'JSONとして読めないファイルです。':e.message,null);}}
+
+/* --- イベント --- */
+function onAct(el,ev){
+  var act=el.getAttribute('data-act');
+  if(act!=='menu'){var mp=$('#menupop');if(mp)mp.hidden=true;}
+  switch(act){
+   case 'chip':{var p=el.getAttribute('data-path'),v=JSON.parse(el.getAttribute('data-val'));if(v!=='__u'&&getp(p)===v&&S.std[p]){delete S.std[p];render();schedSave();toast('標準の値を、そのまま確定しました');break;}if(v!=='__u'&&getp(p)===v&&p!=='db.use_shinohara_sb_bars')v=null;applyValue(p,v);render();schedSave();break;}
+   case 'next':nextStep(1);break;
+   case 'back':nextStep(-1);break;
+   case 'goto':go(el.getAttribute('data-step'),{path:el.getAttribute('data-path')});break;
+   case 'addload':if(S.loads.length<20){S.loads.push(blankLoad());render();schedSave();var c=$('[data-card="'+(S.loads.length-1)+'"]');if(c){c.scrollIntoView({block:'center',behavior:'smooth'});var f=$('input',c);if(f)f.focus({preventScroll:true});}}break;
+   case 'dupload':{var i=+el.getAttribute('data-i');if(S.loads.length<20){S.loads.push(JSON.parse(JSON.stringify(S.loads[i])));render();schedSave();toast('負荷'+(i+1)+'を複製しました（最後に追加）');}break;}
+   case 'delload':{var j=+el.getAttribute('data-i');if(loadEmpty(j))removeLoad(j);else dlg('負荷'+(j+1)+'を削除しますか？','入力した内容は元に戻せません。','削除する',function(){removeLoad(j);});break;}
+   case 'addstage':{var kd=el.getAttribute('data-kind'),key=kd==='secondary'?'stages2':'stages1';var n=stageCount(kd);if(n<10){S.ui[key]=n+1;render();schedSave();}break;}
+   case 'delstage':{var kd2=el.getAttribute('data-kind'),key2=kd2==='secondary'?'stages2':'stages1',n2=stageCount(kd2);
+     var doDel=function(){for(var k=(n2-1)*2;k<n2*2;k++){S.db[kd2][k]=blankSlot();clearU('db.'+kd2+'.'+k+'.');Object.keys(S.std).forEach(function(q){if(q.indexOf('db.'+kd2+'.'+k+'.')===0)delete S.std[q];});}S.ui[key2]=Math.max(1,n2-1);render();schedSave();};
+     if(slotEmpty(kd2,(n2-1)*2)&&slotEmpty(kd2,(n2-1)*2+1))doDel();else dlg(n2+'段目を削除しますか？','この段に入力した内容は元に戻せません。','削除する',doDel);break;}
+   case 'copyvolt':{var kk=+el.getAttribute('data-k'),kd3=el.getAttribute('data-kind');var pp='db.'+kd3+'.'+kk+'.voltage';applyValue(pp,S.db[kd3][kk-1].voltage);render();schedSave();break;}
+   case 'save':saveFile();break;
+   case 'send-to-controlcad':toast('EdgeまたはChromeのControlCAD連携拡張機能で、ファイルのURLへのアクセスを許可してください。');break;
+   case 'open':$('#file').value='';$('#file').click();break;
+   case 'menu':{var m=$('#menupop');m.hidden=!m.hidden;ev.stopPropagation();break;}
+   case 'sample':case 'sample-db':{var sk=act==='sample'?'制御盤':'分電盤';dlg('サンプルを入れますか？','いま入力している内容は、サンプル（'+sk+'）で置き換わります。','入れる',function(){S=loadSample(sk);S.ui.step='basic';render({top:true,anim:true});persist();toast('サンプル（'+sk+'）を入れました');});break;}
+   case 'dropdbname':S.db.panel_name='';delete S.unconfirmed['db.panel_name'];render();schedSave();toast('分電盤名称は、盤名称と同じにしました。');break;
+   case 'theme':setTheme(curTheme()==='dark'?'light':'dark',true);break;
+   case 'setkind':{var kv=el.getAttribute('data-val');if(S.panel.panel_kind===kv)break;S.panel.panel_kind=kv;S.ui.touched['panel.panel_kind']=true;autoPanelId();render();schedSave();
+     var hid=$('#stepbody .banner');if(hid)toast(kv+'にしました。使わない画面の入力は消さずに残してあります。');else toast(kv+'にしました。');break;}
+   case 'reset':dlg('最初からやり直しますか？','いま入力している内容は消えます。必要なら先に「保存」してください。','やり直す',function(){S=newState();render({top:true,anim:true});persist();toast('最初の状態に戻しました');});break;
+   case 'print':window.print();break;
+   case 'combo-toggle':{var inp=$('input',el.parentNode);if(CB.input===inp)closeCombo();else{openCombo(inp,true);inp.focus();}break;}
+  }}
+function bind(){
+  document.addEventListener('click',function(ev){
+    var t=ev.target;
+    var o=t.closest&&t.closest('.combo-list .opt');
+    if(o){if(o.getAttribute('data-u')){var p=CB.input.getAttribute('data-path');closeCombo();applyValue(p,'__u');render();schedSave();}else if(o.getAttribute('data-v')!==null)pickCombo(o.getAttribute('data-v'));return;}
+    var b=t.closest&&t.closest('[data-act]');
+    if(b){onAct(b,ev);return;}
+    if(CB.input&&!(t.closest&&t.closest('.combo')))closeCombo();
+    var mp=$('#menupop');if(mp&&!mp.hidden&&!(t.closest&&t.closest('.menu')))mp.hidden=true;
+    var d=t.closest&&t.closest('[data-dlg]');
+    if(d){var dd=$('#dlg');var cb=dd._cb;dd.close();dd._cb=null;if(d.getAttribute('data-dlg')==='ok'&&cb)cb();}
+  });
+  document.addEventListener('mousedown',function(ev){var o=ev.target.closest&&ev.target.closest('.combo-list .opt');if(o)ev.preventDefault();});
+  document.addEventListener('input',function(ev){
+    var el=ev.target;if(el.getAttribute('data-kind')!=='text')return;
+    if(el.hasAttribute('data-half-width')){
+      if(ev.isComposing)return;
+      var value=halfWidth(el.value);
+      if(value!==el.value){
+        var start=el.selectionStart,end=el.selectionEnd;
+        el.value=value;el.setSelectionRange(start,end);
+      }
+    }
+    var p=el.getAttribute('data-path');setp(p,el.value);delete S.std[p];if(!isBlank(el.value))delete S.unconfirmed[p];afterSet(p);
+    schedSave();
+    if(applyStandard()){render();el=document.getElementById('i-'+p);}else updateMessages();
+    if(el&&el.getAttribute('data-combo')&&!ev.isComposing)openCombo(el);
+  });
+  document.addEventListener('compositionend',function(ev){
+    var el=ev.target;
+    if(el.hasAttribute('data-half-width'))el.dispatchEvent(new Event('input',{bubbles:true}));
+    else if(el.hasAttribute('data-combo'))openCombo(el);
+  });
+  document.addEventListener('change',function(ev){
+    var el=ev.target,k=el.getAttribute&&el.getAttribute('data-kind');
+    if(k==='select'){applyValue(el.getAttribute('data-path'),el.value);render();schedSave();}
+    else if(k==='text'){var p=el.getAttribute('data-path'),nm=el.getAttribute('data-norm'),v=el.value;
+      if(nm==='num')v=normNum(v);else if(nm==='text'||el.getAttribute('data-combo'))v=normText(v);
+      if(p==='db.main_breaker_model'||lastKey(p)==='breaker_model'){
+        var b=breakerSpec(v);if(b)v=b.model;
+      }
+      if(v!==el.value)el.value=v;setp(p,v);S.ui.touched[p]=true;updateMessages();schedSave();}
+    else if(el.id==='file'&&el.files&&el.files[0]){var f=el.files[0];var rd=new FileReader();rd.onload=function(){loadText(String(rd.result),f.name);};rd.readAsText(f,'utf-8');}
+  });
+  document.addEventListener('focusout',function(ev){var el=ev.target;if(el.getAttribute&&el.getAttribute('data-kind')){S.ui.touched[el.getAttribute('data-path')]=true;updateMessages();
+      if(CB.input===el){var w=el.closest('.combo');if(!ev.relatedTarget||!w.contains(ev.relatedTarget))setTimeout(function(){if(CB.input===el&&document.activeElement!==el)closeCombo();},120);}}});
+  document.addEventListener('toggle',function(ev){var d=ev.target;if(d.getAttribute&&d.getAttribute('data-open-key')){S.ui.open=S.ui.open||{};S.ui.open[d.getAttribute('data-open-key')]=d.open;}},true);
+  document.addEventListener('keydown',function(ev){
+    var el=ev.target;
+    if(ev.isComposing)return;
+    if(el.getAttribute&&el.getAttribute('data-combo')){
+      if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+        ev.preventDefault();if(CB.input!==el)openCombo(el,!el.value);
+        moveCombo(ev.key==='ArrowDown'?1:-1);return;
+      }
+      if(ev.key==='Escape'&&CB.input===el){ev.preventDefault();closeCombo();return;}
+      if(ev.key==='Enter'&&CB.input===el&&CB.idx>=0){ev.preventDefault();var opts=$$('.combo-list .opt[data-v]',el.closest('.combo'));pickCombo(opts[CB.idx].getAttribute('data-v'));return;}
+      if(ev.key==='Tab'&&CB.input===el)closeCombo();}
+    if(ev.key==='Enter'&&el.tagName==='INPUT'&&el.getAttribute('data-kind')==='text'&&!ev.isComposing){
+      ev.preventDefault();var all=$$('#stage .in');var i=all.indexOf(el);var nx=all[i+1];if(nx)nx.focus();}
+    if((ev.ctrlKey||ev.metaKey)&&(ev.key==='s'||ev.key==='S')){ev.preventDefault();saveFile();}
+    if(ev.key==='Escape'){var mp=$('#menupop');if(mp)mp.hidden=true;}
+  });
+}
+function init(){
+  app=document.getElementById('app');
+  var r=tryRestore();if(!r)S=newState();
+  bind();render({top:true});
+  if(r)toast('前回の入力を復元しました');
+  if(location.hash==='#sample'){S=loadSample('制御盤');render({top:true});}
+  if(location.hash==='#sample-db'){S=loadSample('分電盤');render({top:true});}
+  try{var mq=window.matchMedia('(prefers-color-scheme: dark)');var onq=function(e){var sv=null;try{sv=localStorage.getItem(THEME_KEY);}catch(x){}if(sv!=='dark'&&sv!=='light')setTheme(e.matches?'dark':'light',false);};
+    if(mq.addEventListener)mq.addEventListener('change',onq);}catch(e){}
+}
+window.__W={get S(){return S;},set S(v){S=v;},applyStandard:applyStandard,setTheme:setTheme,curTheme:curTheme,toExport:toExport,fromExport:fromExport,issues:issues,render:render,go:go,loadText:loadText,newState:newState,loadSample:loadSample,persist:persist,fileName:fileName};
+init();
+})();
+</script>
+</body>
+</html>
