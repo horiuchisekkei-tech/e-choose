@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>動力回路 部品選定（試作） - ControlCAD</title>
+<title>動力回路 部品選定</title>
 <script>(function(){var t=null;try{t=localStorage.getItem('controlcad-parts-selector-theme');}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();</script>
 <style>
 :root{
@@ -116,7 +116,7 @@ table.amp td.l,table.amp th.l{text-align:left}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
-  <div class="brand"><b>動力回路 部品選定<span class="beta">試作</span></b><small>ControlCAD の機器マスタ（DesignMaster.xlsx）から引きます</small></div>
+  <div class="brand"><b>動力回路 部品選定</b></div>
   <nav class="tabs" role="tablist">
     <button class="tab" data-tab="select" role="tab">部品選定</button>
     <button class="tab" data-tab="ampacity" role="tab">許容電流一覧</button>
@@ -143,7 +143,6 @@ table.amp td.l,table.amp th.l{text-align:left}
       <p class="src" id="ampSrc"></p>
     </div>
   </section>
-  <div class="meta" id="meta"></div>
 </main>
 
 <nav class="bottombar">
@@ -295,7 +294,7 @@ function renderResult(){
     var need=[];if(!c)need.push('始動方式');if(!S.kw)need.push('負荷容量');if(c==='INV'&&!S.dcr)need.push('INV用DCR');
     el.innerHTML=h+'<div class="empty">'+esc(need.join('・'))+'を選んでください。</div>';return;}
   var r=select(S);
-  LINES.push('部品選定結果（ControlCAD 部品選定 試作）');LINES.push('条件: '+cond.join(' / '));
+  LINES.push('部品選定結果（動力回路 部品選定）');LINES.push('条件: '+cond.join(' / '));
   if(!r.found){
     var msg=r.kwInList?'この条件の行がマスタにありません。':esc(circuitLabel(c))+'の表に '+esc(S.kw)+' kW の行はありません（表の範囲: '+(r.kwList.length?esc(r.kwList[0])+'〜'+esc(r.kwList[r.kwList.length-1])+' kW':'登録なし')+'）。';
     LINES.push('結果: '+msg.replace(/<[^>]+>/g,''));
@@ -353,7 +352,7 @@ function renderAmpacity(){
   document.getElementById('ampSrc').textContent='出典: '+(b.name||'')+'（'+(b.modified||'')+'）。単位は表の見出し・NAME欄の表記のとおりです（db_cv には単位の記載がありません）。アプリの母線計算は db_cv と同じ値を BusbarMasterCatalog.CableCapacityTable に持っています。db_cable はアプリのコードからは参照されていません。';
 }
 function renderMeta(){var m=DATA.meta||{},d=m.design||{},b=m.busbar||{};
-  document.getElementById('meta').innerHTML='マスタ: '+esc(d.path||'')+'（'+esc(d.modified||'')+(m.masterVersion?'、版 '+esc(m.masterVersion):'')+'、sha256 '+esc(d.sha256||'')+'）<br>許容電流: '+esc(b.path||'')+'（'+esc(b.modified||'')+'、sha256 '+esc(b.sha256||'')+'）<br>データ作成: '+esc(m.generated||'')+'（build_data.py）';}
+  var metaEl=document.getElementById('meta');if(metaEl)metaEl.innerHTML='マスタ: '+esc(d.path||'')+'（'+esc(d.modified||'')+(m.masterVersion?'、版 '+esc(m.masterVersion):'')+'、sha256 '+esc(d.sha256||'')+'）<br>許容電流: '+esc(b.path||'')+'（'+esc(b.modified||'')+'、sha256 '+esc(b.sha256||'')+'）<br>データ作成: '+esc(m.generated||'')+'（build_data.py）';}
 
 function setTab(t){var amp=t==='ampacity';document.getElementById('pg-select').hidden=amp;document.getElementById('pg-ampacity').hidden=!amp;
   Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.classList.toggle('on',b.getAttribute('data-tab')===t);});
