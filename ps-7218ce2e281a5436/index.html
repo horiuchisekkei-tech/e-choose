@@ -159,13 +159,13 @@ var CIRCUITS=[
   {code:'RVS',label:'可逆',app:'RVS'},
   {code:'YD',label:'スターデルタ',app:'Y-Δ'},
   {code:'INV',label:'インバータ',app:'INV'}];
-var BREAKERS=[['mcb_s','MCB-S'],['mcb_c','MCB-C'],['elb_s','ELB-S'],['elb_c','ELB-C']];
+var BREAKERS=[['mcb_s','MCB-S'],['mcb_c','MCB-C'],['mcb_h','MCB-H'],['elb_s','ELB-S'],['elb_c','ELB-C'],['elb_h','ELB-H']];
 // アプリの標準設定（InputFormExcelReader: PanelStandards 200V、LoadStandards 三菱電機・MCB-S・IV）
 var STD={voltage:'200V',maker:'三菱電機',breaker:'mcb_s',cable:'STD'};
 var MSG_NOROW='採用した電圧・メーカー・容量・始動方式・DCR条件に一致する機器がマスターにありません。';
 var MSG_PARTS='指定した遮断器・主機器・電線サイズをマスターから選定できません。';
 var MSG_YD='スターデルタ回路の接触器・サーマル・電線サイズをマスターから選定できません。';
-var S={voltage:STD.voltage,maker:STD.maker,breaker:STD.breaker,cable:STD.cable,circuit:'',kw:'',dcr:'',control:''};
+var S={voltage:STD.voltage,maker:STD.maker,breaker:STD.breaker,cable:STD.cable,circuit:'',kw:'',dcr:'',control:'',coverView:'別表示'};
 
 function has(v){if(v==null)return false;var t=String(v).trim();return t!==''&&t!=='NULL'&&t!=='-'&&t!=='－'&&t!=='―';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -202,6 +202,59 @@ function conflicting(text,control){
 function coil(model,control){if(!model)return model||'';if(String(control).toUpperCase()!=='AC200V')return model;return model.replace(/AC100V/ig,'AC200V');}
 
 /* アプリの選定（InputFormMotorSelection.FindRow / Select、ResolveStandardCable）と同じ規則で選ぶ */
+// ControlCAD MitsubishiHvSelection.Motor / BreakerTerminalCover.IsHvRating
+function isH(code){return code==='mcb_h'||code==='elb_h';}
+function hvModel(row,leakage){
+  if(row.Maker!=='三菱電機')return '';
+  var m=(leakage?row.ElbS:row.McbS).match(/^(N[FV])(32|63|125|250)-SV ([23])P(\d+)AF(\d+)AT( (?:(?:30|100|200|500)mA|100・200・500mA切換))?(?: (?:TCL-(?:05|1|2)SV[23]L?|端子ｶﾊﾞｰ|端子カバー)付)?$/);
+  if(!m||m[1]!== (leakage?'NV':'NF')||!!m[6]!==leakage||(leakage&&m[3]!=='3'))return '';
+  var frame=Math.max(63,Number(m[2])),at=Number(m[5]);
+  var ratings={63:[15,20,30,40,50,60,63],125:[15,20,30,40,50,60,75,100,125],250:[125,150,175,200,225,250]};
+  if(!ratings[frame].includes(at)&&!(frame===63&&!leakage&&at===10))return '';
+  var af=m[2]==='32'?'50':m[4];
+  var body=m[1]+frame+'-HV '+m[3]+'P'+af+'AF'+at+'AT'+(m[6]||'');
+  var cover='TCL-'+({63:'05',125:'1',250:'2'})[frame]+'SV'+(frame===250?'3':m[3])+(at>200?'L':'');
+  return body+' '+cover+'付';
+}
+// ControlCAD の BreakerTerminalCover / BreakerOptionChoices に合わせる。
+// 選定値は変更せず、明記された付属品と補完した型式を区別する。
+// 三菱 Y-0701Z 2512 表6-33・6-34、富士 G-TWIN EH140c 付属品一覧。
+// 3極の「端子カバー付」は既存の同系列と同じ大形／透明ロングを候補とする。
+function breakerParts(model,maker,cableType,cable){
+  if(!has(model))return {body:'',cover:'遮断器未選定'};
+  var suffix=/\s+(TC[LS]-[A-Z0-9-]+|BW9BT[A-Z0-9-]+|端子(?:ｶﾊﾞｰ|カバー))付\s*$/;
+  var match=model.match(suffix),body=model.replace(suffix,'');
+  var cover=match&&!match[1].startsWith('端子')?match[1]:'';
+  var warning='',source=cover?'マスタ指定':'';
+  if(maker==='富士電機'&&!cover&&match&&/^(?:BW(?:32|50)AAG|EW(?:32|50)[AE]AG) 3P\d+AF\d+AT(?: 30mA)?$/.test(body)){
+    cover='BW9BTAA-L3';source='候補・透明ロング';
+  }
+  if(maker==='三菱電機'){
+    if(/-HV /.test(body))source='ControlCAD標準';
+    if(!cover&&/^NF32-SV 3P\d+AF\d+AT$/.test(body)){
+      cover='TCS-05SV3';source='ControlCAD標準';
+    }
+    var cv=body.match(/^N[FV](63|125)-CV 3P\d+AF\d+AT(?: \d+mA)?$/);
+    if(cv&&!cover&&match){
+      cover=cv[1]==='63'?'TCL-05SV3':'TCL-1SV3';source='候補・大形';
+    }
+    var frame=body.match(/^N[FV]250-[SCH]V 3P\d+AF(\d+)AT/);
+    if(frame&&cover==='TCL-1SV3'){
+      warning='マスタ指定のTCL-1SV3は250形の適用外です。候補はTCL-2SV3（200A以下・IV最大100sq）です。';
+      cover='TCL-2SV3';source='候補・要確認';
+    }
+    if(frame&&Number(frame[1])>200&&Number(frame[1])<=250&&(cover==='TCL-2SV3'||cover==='TCL-2SV3L')){
+      warning=(cover==='TCL-2SV3'?'マスタ指定のTCL-2SV3は200A以下です。':'')+
+        'TCL-2SV3Lは250A以下・IV最大150sq、圧着端子CB150-8（絶縁チューブなし、またはテーピング付）に限ります。電線と端子の適合を確認してください。';
+      cover='TCL-2SV3L';source='候補・要確認';
+    }
+    if(cover==='TCL-05SV3'&&cableType==='IV'&&parseSq(cable)>25){
+      warning='TCL-05SV3はIV最大25sqです。TCL-05SV3L（IV最大60sq）の適合を確認してください。';
+      source+='・要確認';
+    }
+  }
+  return {body:body,cover:cover||'型式未確認',source:source,warning:warning};
+}
 function select(st){
   var res={found:false,row:null,cableType:'',stdSwitch:null,err:null,optMissing:[],kwList:[],kwInList:true};
   var c=st.circuit;if(!c||!st.kw)return res;
@@ -218,8 +271,14 @@ function select(st){
   if(!row){res.err=MSG_NOROW;return res;}
   res.found=true;res.row=row;
   var brk={mcb_s:row.McbS,mcb_c:row.McbC,elb_s:row.ElbS,elb_c:row.ElbC}[st.breaker]||'';
+  if(isH(st.breaker))brk=hvModel(row,st.breaker==='elb_h');
   var cab={IV:row.Iv,MLFC:row.Mlfc,E:row.E}[ct]||'';
   res.breakerModel=brk;res.cable=cab;
+  res.parts=breakerParts(brk,row.Maker,ct,cab);
+  if(isH(st.breaker)&&!brk){
+    res.err=row.Maker==='三菱電機'?'この条件ではS形から対応するH形を選定できません。定格を変更せずに選べる機種がありません。':'H形は三菱電機のみ選定できます。';
+    return res;
+  }
   if(c==='YD'){res.star=ct==='MLFC'?row.MlfcS:row.IvS;res.feeder=ct==='MLFC'?row.MlfcF:row.IvF;}
   if(!has(brk)||!has(row.Ms)||!has(cab)){res.err=MSG_PARTS;return res;}
   if(c==='INV'){['Mc:MC','Dcr:DCR','Vr:VR','Fm:FM'].forEach(function(p){var k=p.split(':');if(k[0]==='Dcr'&&!dcr)return;if(!has(row[k[0]]))res.optMissing.push(k[1]);});}
@@ -265,7 +324,9 @@ function renderInputs(){
   if(S.circuit&&S.kw&&kl.indexOf(S.kw)<0)kwBody+='<div class="note warn"><b>'+esc(S.kw)+' kW の行はありません。</b>'+esc(circuitLabel(S.circuit))+'（'+esc(S.voltage)+'・'+esc(S.maker)+'）の表は '+(kl.length?esc(kl[0])+'〜'+esc(kl[kl.length-1])+' kW':'登録なし')+'です。</div>';
   h+=fld('負荷容量（kW）',kwBody,{req:1});
   h+=fld('メーカー',chips('maker',allMakers().map(function(m){return[m,m];}),S.maker),{req:1,badge:stdBadge('maker'),hint:'表のメーカー欄は回路の選定系列です。付属機器のメーカーを保証するものではありません。'});
-  h+=fld('遮断器タイプ',chips('breaker',BREAKERS,S.breaker),{req:1,badge:stdBadge('breaker'),hint:S.circuit==='INV'?'インバータの表には MCB-S と ELB-S の列だけがあります。':''});
+  h+=fld('遮断器タイプ',chips('breaker',BREAKERS,S.breaker),{req:1,badge:stdBadge('breaker'),hint:'H形は三菱電機のS形から極数・定格電流・漏電感度を引き継ぎます。'+(S.circuit==='INV'?'インバータはC形未登録です。':'')});
+  h+=fld('遮断器と端子カバー',chips('coverView',[['一括表示','一括表示'],['別表示','本体とカバーを別表示']],S.coverView),
+    {hint:'別表示ではコピー結果も2行になります。「候補」はカタログから補った型式です。一括表示では元の選定表記を使います。'});
   h+=fld('電線種',chips('cable',[['STD','標準（IV／60sq以上MLFC）'],['IV','IV'],['MLFC','MLFC'],['E','E']],S.cable),{req:1,badge:stdBadge('cable'),
     hint:'標準は、選んだ行のIVサイズ'+(S.circuit==='YD'?'（主回路・スター側・フィーダー側の最大）':'')+'が60sq以上ならMLFCに切り替えます。IVを直接選ぶと切り替えません。'+(S.circuit==='YD'?' スターデルタでEを選ぶと、スター側・フィーダー側はIVを使います。':'')});
   if(S.circuit==='INV')h+=fld('INV用DCR',chips('dcr',[['なし','なし'],['あり','あり']],S.dcr),{req:1,hint:'表には同じ容量の行がDCRなし・ありの2行ずつあり、遮断器やMCが違うことがあります。'});
@@ -298,7 +359,11 @@ function renderResult(){
     LINES.push('結果: '+msg.replace(/<[^>]+>/g,''));
     el.innerHTML=h+'<div class="note err"><b>表にない組み合わせです。</b>'+msg+'<br>「'+esc(MSG_NOROW)+'」</div>';return;}
   var w=r.row,inv=c==='INV',yd=c==='YD',dcr=S.dcr==='あり';
-  if(r.err)h+='<div class="note err"><b>選定できない条件です。</b>「'+esc(r.err)+'」 未登録の欄を確認してください。</div>';
+  if(r.err){
+    h+='<div class="note err"><b>選定できない条件です。</b>'+esc(r.err)+'</div>';
+    LINES.push('選定不可：'+r.err);
+  }
+  else if(r.parts.warning||S.coverView==='別表示'&&r.parts.cover==='型式未確認')h+='<div class="note warn">端子カバーの型式を確認してください。</div>';
   else h+='<div class="note ok">すべての主回路部品が選べます。</div>';
   if(r.stdSwitch!=null)h+='<div class="note info">標準設定: 選んだ行のIVサイズが '+esc(r.stdSwitch)+'sq（60sq以上）のため、電線種をMLFCにしました。</div>';
   var cw=coilWarnings(S,w);
@@ -306,9 +371,20 @@ function renderResult(){
   else if(cw.length)h+='<div class="note warn">'+esc(cw.join('・'))+'の型式のコイル電圧が制御電圧 '+esc(S.control)+' と違います。</div>';
   var brkTag=S.breaker.indexOf('elb')===0?'ELB':'MCB';
   var brkLabel=(S.breaker.indexOf('elb')===0?'漏電遮断器':'配線用遮断器')+'（'+breakerLabel(S.breaker)+'）';
-  var brkCol=S.breaker;
+  var brkCol=isH(S.breaker)?S.breaker.replace('_h','_s'):S.breaker;
   var t='<div class="grp"><h3>主回路</h3><table class="parts">';
-  t+=itemRow(brkLabel,brkTag,r.breakerModel,{nocol:!hasCol(c,brkCol)});
+  var parts=r.parts;
+  var displayModel=isH(S.breaker)&&!r.breakerModel?'選定不可':r.breakerModel;
+  if(S.coverView==='別表示'){
+    t+=itemRow(brkLabel+' 本体',brkTag,parts.body||displayModel,{nocol:!hasCol(c,brkCol)});
+    t+=itemRow('端子カバー',parts.source,parts.cover);
+  }else{
+    t+=itemRow(brkLabel,brkTag,displayModel,{nocol:!hasCol(c,brkCol)});
+  }
+  if(parts.warning){
+    t+='<tr><td colspan="2"><div class="note warn">端子カバー要確認：'+esc(parts.warning)+'</div></td></tr>';
+    LINES.push('端子カバー要確認：'+parts.warning);
+  }
   if(inv)t+=itemRow('インバータ本体','INV',w.Ms);
   else if(yd)t+=itemRow('主接触器・デルタ接触器','MCM/MCD',coil(w.Ms,S.control),{orig:w.Ms,qty:2});
   else t+=itemRow(c==='RVS'?'電磁開閉器（可逆）':'電磁開閉器','MS',coil(w.Ms,S.control),{orig:w.Ms});
@@ -318,7 +394,13 @@ function renderResult(){
   if(yd){var sc=r.cableType==='MLFC'?'MLFC':'IV';t+=itemRow('電線サイズ（'+sc+'・スター側）','sq',r.star);t+=itemRow('電線サイズ（'+sc+'・フィーダー側）','sq',r.feeder);}
   t+=itemRow('端子台','TB',w.Terminal,{});
   t+=itemRow('電流値（マスタ）','A',w.Current);
-  t+='</table></div>';
+  t+='</table>';
+  if(parts.source&&parts.source.startsWith('候補')&&S.coverView==='別表示'){
+    t+='<p class="hint">端子カバーの参照資料：'+(w.Maker==='三菱電機'?
+      '三菱電機 低圧遮断器総合カタログ 25A版 表6-33（表面形）':
+      '<a href="https://selector-fa.fujielectric.co.jp/optional_items/GT32-100_OPTION.htm" target="_blank" rel="noopener noreferrer">富士電機 G-TWIN 32～100AF 別売付属品一覧表</a>')+'。同梱の有無は別途確認してください。</p>';
+  }
+  t+='</div>';
   if(inv){
     if(dcr){t+='<div class="grp"><h3>DCリアクトル（DCRあり）</h3><table class="parts">';LINES.push('-- DCR');
       t+=itemRow('DCリアクトル','DCR',w.Dcr)+itemRow('DCR主回路電線','sq',w.DcrWire)+itemRow('DCR接地線','sq',w.DcrE)+'</table></div>';}
